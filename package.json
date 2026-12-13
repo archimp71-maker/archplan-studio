@@ -1,6 +1,7 @@
 {
   "name": "archplan-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "author": "ArchPlan Studio",
   "description": "건축계획 스터디 및 설계 실무 통합 프로그램 (ArchPlan Studio)",
   "main": "electron/main.cjs",
   "homepage": "./",
@@ -9,7 +10,7 @@
     "build:data": "python3 scripts/build_data.py",
     "build:web": "tsc --noEmit && vite build",
     "build": "npm run build:web",
-    "build:win": "npm run build:web && electron-builder --win portable",
+    "build:win": "npm run build:web && electron-builder --win portable zip",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "preview": "vite preview"
   },
@@ -50,9 +51,14 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
         }
-      ],
-      "artifactName": "ArchPlan-Studio-${version}-Portable.exe"
+      ]
     },
     "portable": {
       "artifactName": "ArchPlan-Studio-${version}-Portable.exe"
