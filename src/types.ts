@@ -7,6 +7,7 @@ export type ModuleId =
   | 'zoning'
   | 'massing'
   | 'concept'
+  | 'reference'
   | 'export';
 export type ZoneCode = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
@@ -249,6 +250,17 @@ export interface LocalLLMConfig {
   model: string;
 }
 
+export interface ReferenceFileItem {
+  name: string;
+  relPath: string;
+  fullPath: string;
+  stage: string;
+  media: string;
+  ext: string;
+  size: number;
+  isImage: boolean;
+}
+
 export interface ProjectState {
   projectName: string;
   clientName: string;
@@ -259,6 +271,7 @@ export interface ProjectState {
   cadastral?: CadastralData;
   massing?: MassingSettings;
   llmConfig?: LocalLLMConfig;
+  referenceFolderPath?: string;
   rooms: RoomItem[];
   grossingFactor: number;
   zoning: ZoningInfo;
@@ -274,6 +287,13 @@ declare global {
       exportPDF: (defaultFilename: string) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean; error?: string }>;
       saveProject: (filename: string, content: string) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>;
       openProject: () => Promise<{ ok: boolean; filePath?: string; content?: string; canceled?: boolean }>;
+      refPickFolder?: (defaultPath?: string) => Promise<{ ok: boolean; folderPath?: string; canceled?: boolean }>;
+      refInitFolders?: (baseDir: string) => Promise<{ ok: boolean; baseDir?: string; created?: number; error?: string }>;
+      refScanFolder?: (baseDir: string) => Promise<{ ok: boolean; exists: boolean; files: ReferenceFileItem[]; error?: string }>;
+      refReadImage?: (fullPath: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;
+      refImportFiles?: (baseDir: string, stage: string, media: string) => Promise<{ ok: boolean; copied?: number; targetDir?: string; canceled?: boolean; error?: string }>;
+      openPath?: (targetPath: string) => Promise<{ ok: boolean; error?: string }>;
+      openExternal?: (url: string) => Promise<{ ok: boolean }>;
     };
   }
 }

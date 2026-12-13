@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -195,3 +195,197 @@ ipcMain.handle('open-project', async () => {
   const content = fs.readFileSync(filePaths[0], 'utf-8');
   return { ok: true, filePath: filePaths[0], content };
 });
+
+// ======================== REFERENCE LIBRARY IPC (v2.2.0) ========================
+const REF_STAGES = [
+  '01_대지분석_SiteAnalysis',
+  '02_컨셉_다이어그램_ConceptDiagram',
+  '03_스페이스프로그램_SpaceProgram',
+  '04_조닝_동선_ZoningCirculation',
+  '05_매스스터디_MassingStudy',
+  '06_평면_Plan',
+  '07_입면_단면_ElevationSection',
+  '08_투시도_외부공간_PerspectiveLandscape',
+];
+
+const REF_MEDIA = [
+  'A_스케치_Sketch',
+  'B_일러스트_다이어그램_Illustrator',
+  'C_캐드_도면_CAD',
+  'D_포토샵_콜라주_Photoshop',
+  'E_3D_모형_렌더_3DModel',
+];
+
+const REF_ASSETS = [
+  'CAD_Blocks_DWG',
+  'Photoshop_Cutouts_PNG',
+  'Illustrator_Templates_AI',
+  'Textures_PBR',
+  'Color_Palettes',
+];
+
+const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg']);
+const ALLOWED_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg',
+  '.pdf', '.dwg', '.dxf', '.psd', '.ai', '.skp', '.3dm', '.obj', '.ppt', '.pptx',
+]);
+
+ipcMain.handle('ref-pick-folder', async (_event, defaultPath) => {
+  if (!mainWindow) return { ok: false };
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: '레퍼런스 라이브러리 폴더 선택',
+    defaultPath: defaultPath && fs.existsSync(defaultPath) ? defaultPath : undefined,
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (canceled || !filePaths.length) return { ok: false, canceled: true };
+  return { ok: true, folderPath: filePaths[0] };
+});
+
+ipcMain.handle('ref-init-folders', async (_event, baseDir) => {
+  try {
+    if (!baseDir) return { ok: false, error: '폴더 경로가 비어 있습니다.' };
+    let created = 0;
+    const ensure = (p) => {
+      if (!fs.existsSync(p)) {
+        fs.mkdirSync(p, { recursive: true });
+        created++;
+      }
+    };
+    ensure(baseDir);
+    ensure(path.join(baseDir, '00_임시수집함_Inbox'));
+    for (const s of REF_STAGES) {
+      ensure(path.join(baseDir, s));
+      for (const m of REF_MEDIA) {
+        ensure(path.join(baseDir, s, m));
+      }
+    }
+    const assetRoot = path.join(baseDir, '99_템플릿_소스_Assets');
+    ensure(assetRoot);
+    for (const a of REF_ASSETS) {
+      ensure(path.join(assetRoot, a));
+    }
+    const readmePath = path.join(baseDir, 'README.txt');
+    if (!fs.existsSync(readmePath)) {
+      fs.writeFileSync(
+        readmePath,
+        'ArchPlan Studio 건축 디자인 레퍼런스 라이브러리\n권장 파일명: [단계]_[유형]_[매체]_[키워드]_[출처].확장자\n',
+        'utf-8'
+      );
+    }
+    return { ok: true, baseDir, created };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+});
+
+ipcMain.handle('ref-scan-folder', async (_event, baseDir) => {
+  try {
+    if (!baseDir || !fs.existsSync(baseDir)) {
+      return { ok: false, exists: false, files: [] };
+    }
+    const files = [];
+    const walk = (dir, depth = 0) => {
+      if (depth > 4 || files.length > 800) return;
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const ent of entries) {
+        const full = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          walk(full, depth + 1);
+        } else {
+          const ext = path.extname(ent.name).toLowerCase();
+          if (!ALLOWED_EXTS.has(ext)) continue;
+          const rel = path.relative(baseDir, full);
+          const parts = rel.split(path.sep);
+          const stage = parts.length > 1 ? parts[0] : '00_임시수집함_Inbox';
+          const media = parts.length > 2 ? parts[1] : '기타';
+          let size = 0;
+          try {
+            size = fs.statSync(full).size;
+          } catch {}
+          files.push({
+            name: ent.name,
+            relPath: rel,
+            fullPath: full,
+            stage,
+            media,
+            ext,
+            size,
+            isImage: IMAGE_EXTS.has(ext),
+          });
+        }
+      }
+    };
+    walk(baseDir);
+    return { ok: true, exists: true, files };
+  } catch (err) {
+    return { ok: false, exists: false, files: [], error: String(err) };
+  }
+});
+
+ipcMain.handle('ref-read-image', async (_event, fullPath) => {
+  try {
+    if (!fullPath || !fs.existsSync(fullPath)) return { ok: false };
+    const stat = fs.statSync(fullPath);
+    if (stat.size > 12 * 1024 * 1024) return { ok: false, error: 'Image too large (>12MB)' };
+    const ext = path.extname(fullPath).toLowerCase();
+    const mime =
+      ext === '.png' ? 'image/png'
+      : ext === '.webp' ? 'image/webp'
+      : ext === '.gif' ? 'image/gif'
+      : ext === '.svg' ? 'image/svg+xml'
+      : 'image/jpeg';
+    const b64 = fs.readFileSync(fullPath).toString('base64');
+    return { ok: true, dataUrl: `data:${mime};base64,${b64}` };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+});
+
+ipcMain.handle('ref-import-files', async (_event, { baseDir, stage, media }) => {
+  if (!mainWindow) return { ok: false };
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+      title: '레퍼런스 자료 가져오기 (이미지 · PDF · CAD · PSD)',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: '건축 레퍼런스', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'pdf', 'dwg', 'dxf', 'psd', 'ai', 'skp', '3dm'] },
+        { name: '모든 파일', extensions: ['*'] },
+      ],
+    });
+    if (canceled || !filePaths.length) return { ok: false, canceled: true };
+    const targetDir =
+      stage === '00_임시수집함_Inbox'
+        ? path.join(baseDir, stage)
+        : media && media !== 'ALL' && media !== '기타'
+        ? path.join(baseDir, stage, media)
+        : path.join(baseDir, stage);
+    fs.mkdirSync(targetDir, { recursive: true });
+    let copied = 0;
+    for (const src of filePaths) {
+      const dest = path.join(targetDir, path.basename(src));
+      fs.copyFileSync(src, dest);
+      copied++;
+    }
+    return { ok: true, copied, targetDir };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+});
+
+ipcMain.handle('open-path', async (_event, targetPath) => {
+  if (!targetPath) return { ok: false };
+  const err = await shell.openPath(targetPath);
+  return { ok: !err, error: err || undefined };
+});
+
+ipcMain.handle('open-external', async (_event, url) => {
+  if (!url) return { ok: false };
+  await shell.openExternal(url);
+  return { ok: true };
+});
+

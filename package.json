@@ -1,6 +1,6 @@
 {
   "name": "archplan-studio",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "ArchPlan Studio",
   "description": "건축계획 스터디 및 설계 실무 통합 프로그램 (ArchPlan Studio)",
   "main": "electron/main.cjs",

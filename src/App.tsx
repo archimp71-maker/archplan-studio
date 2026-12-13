@@ -11,6 +11,7 @@ import {
   Compass,
   Map as MapIcon,
   Box,
+  Image as ImageIcon,
 } from 'lucide-react';
 import taxonomyJson from './data/taxonomy.json';
 import programsJson from './data/programs.json';
@@ -39,6 +40,7 @@ import { SpaceProgramModule } from './modules/SpaceProgramModule';
 import { ZoningModule } from './modules/ZoningModule';
 import { MassingModule } from './modules/MassingModule';
 import { ConceptModule } from './modules/ConceptModule';
+import { ReferenceModule } from './modules/ReferenceModule';
 import { MindmapExportModule } from './modules/MindmapExportModule';
 
 const taxonomyData = taxonomyJson as unknown as TaxonomyData;
@@ -129,7 +131,8 @@ const NAV_ITEMS: { id: ModuleId; label: string; short: string; icon: React.Compo
   { id: 'zoning', label: '5. 비주얼 조닝', short: '드래그 보드 · 이론', icon: Network },
   { id: 'massing', label: '6. 단선평면·3D매스', short: 'CAD DXF · 3D · 스케치', icon: Box },
   { id: 'concept', label: '7. 컨셉·디자인요소', short: '7단계 · 매트릭스', icon: Lightbulb },
-  { id: 'export', label: '8. 로컬LLM·내보내기', short: 'AI · 마인드맵 · PDF', icon: GitBranch },
+  { id: 'reference', label: '8. 레퍼런스·무드보드', short: '폴더생성 · 자료분류', icon: ImageIcon },
+  { id: 'export', label: '9. 로컬LLM·내보내기', short: 'AI · 마인드맵 · PDF', icon: GitBranch },
 ];
 
 export default function App() {
@@ -396,6 +399,20 @@ export default function App() {
               data={processData}
               worksheet={project.concept}
               onChangeWorksheet={(concept) => setProject((p) => ({ ...p, concept }))}
+            />
+          )}
+
+          {activeModule === 'reference' && (
+            <ReferenceModule
+              folderPath={project.referenceFolderPath || 'D:\\ArchPlan.Studio-2.0.0-win\\Reference_Library'}
+              onChangeFolderPath={(referenceFolderPath) => setProject((p) => ({ ...p, referenceFolderPath }))}
+              onSendImageToSketch={(dataUrl) => {
+                setProject((p) => ({
+                  ...p,
+                  massing: { ...(p.massing || DEFAULT_MASSING), sketchImageDataUrl: dataUrl },
+                }));
+                setActiveModule('massing');
+              }}
             />
           )}
 
