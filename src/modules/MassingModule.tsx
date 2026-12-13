@@ -19,10 +19,12 @@ import {
   MassingSettings,
   Point2D,
   ProgramModel,
+  RoomItem,
   SiteParams,
 } from '../types';
 import { applySetbackToParcel, computePolygonArea, createRectParcel } from '../utils/cadastralVector';
 import { runLocalLlm } from '../utils/localLlm';
+import { SchematicPlanPanel } from '../components/SchematicPlanPanel';
 
 interface Props {
   projectName: string;
@@ -30,6 +32,7 @@ interface Props {
   site: SiteParams;
   cadastral?: CadastralData;
   massing: MassingSettings;
+  rooms: RoomItem[];
   concept: ConceptWorksheet;
   llmConfig: LocalLLMConfig;
   onChangeMassing: (m: MassingSettings) => void;
@@ -70,10 +73,12 @@ export const MassingModule: React.FC<Props> = ({
   site,
   cadastral,
   massing,
+  rooms,
   concept,
   llmConfig,
   onChangeMassing,
 }) => {
+  const [viewTab, setViewTab] = useState<'plan' | '3d'>('plan');
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sketchCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -284,7 +289,7 @@ export const MassingModule: React.FC<Props> = ({
       controls.dispose();
       renderer.dispose();
     };
-  }, [parcel, massGeometry, massing.applySolarSetback]);
+  }, [parcel, massGeometry, massing.applySolarSetback, viewTab]);
 
   const handleCaptureSnapshot = () => {
     const r = rendererRef.current;
@@ -385,27 +390,56 @@ export const MassingModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Box className="w-5 h-5 text-blue-600" />
-            6. 법규 이격 3D 매스 스터디 · 컨셉 스케치 디자인 발전
+            6. 지적도 단선 계획평면 (CAD) · 3D 법규 매스 · 스케치
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            지적도 필지 + 이격거리·정북 일조권 사선제한 3D 볼륨 검토 · .OBJ 내보내기 · 컨셉 스케치 연계 디자인 발전
+            지적도 위 단선 평면 자동 구획(.DXF) · 이격/일조권 3D 매스(.OBJ) · 컨셉 스케치 디자인 발전
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleCaptureSnapshot}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100"
-          >
-            <Camera className="w-3.5 h-3.5" /> 3D 스냅샷 캡처
-          </button>
-          <button
-            onClick={handleExportObj}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800"
-          >
-            <Download className="w-3.5 h-3.5" /> 3D 모델 (.OBJ) 저장
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+            <button
+              onClick={() => setViewTab('plan')}
+              className={`px-3 py-1.5 rounded-md transition ${viewTab === 'plan' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            >
+              단선 계획평면 (CAD DXF)
+            </button>
+            <button
+              onClick={() => setViewTab('3d')}
+              className={`px-3 py-1.5 rounded-md transition ${viewTab === '3d' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            >
+              3D 법규 매스 · 스케치
+            </button>
+          </div>
+          {viewTab === '3d' && (
+            <>
+              <button
+                onClick={handleCaptureSnapshot}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100"
+              >
+                <Camera className="w-3.5 h-3.5" /> 3D 스냅샷
+              </button>
+              <button
+                onClick={handleExportObj}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800"
+              >
+                <Download className="w-3.5 h-3.5" /> .OBJ 저장
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {viewTab === 'plan' ? (
+        <SchematicPlanPanel
+          projectName={projectName}
+          parcel={cadastral?.parcelMeters}
+          site={site}
+          massing={massing}
+          rooms={rooms}
+        />
+      ) : (
+        <>
 
       {statusMsg && (
         <div className="text-xs font-medium text-blue-900 bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-xl">
@@ -598,6 +632,8 @@ export const MassingModule: React.FC<Props> = ({
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

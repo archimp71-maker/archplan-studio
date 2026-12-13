@@ -127,7 +127,7 @@ const NAV_ITEMS: { id: ModuleId; label: string; short: string; icon: React.Compo
   { id: 'site', label: '3. 대지·등기·지적도', short: '등기분석 · DXF/SVG', icon: MapIcon },
   { id: 'program', label: '4. 스페이스 프로그램', short: '법규 · 인원계산기', icon: Calculator },
   { id: 'zoning', label: '5. 비주얼 조닝', short: '드래그 보드 · 이론', icon: Network },
-  { id: 'massing', label: '6. 3D 매스·스케치', short: '이격·일조 · OBJ', icon: Box },
+  { id: 'massing', label: '6. 단선평면·3D매스', short: 'CAD DXF · 3D · 스케치', icon: Box },
   { id: 'concept', label: '7. 컨셉·디자인요소', short: '7단계 · 매트릭스', icon: Lightbulb },
   { id: 'export', label: '8. 로컬LLM·내보내기', short: 'AI · 마인드맵 · PDF', icon: GitBranch },
 ];
@@ -383,6 +383,7 @@ export default function App() {
               site={project.site}
               cadastral={project.cadastral}
               massing={currentMassing}
+              rooms={project.rooms}
               concept={project.concept}
               llmConfig={currentLlm}
               onChangeMassing={(massing) => setProject((p) => ({ ...p, massing }))}
