@@ -1,0 +1,82 @@
+{
+  "zoningDistricts": [
+    { "id": "R1_EXCL", "group": "주거지역", "name": "제1종 전용주거지역", "bcrMax": 50, "farMin": 50, "farMax": 100, "typicalFar": 100, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "R2_EXCL", "group": "주거지역", "name": "제2종 전용주거지역", "bcrMax": 50, "farMin": 100, "farMax": 150, "typicalFar": 150, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "R1_GEN", "group": "주거지역", "name": "제1종 일반주거지역", "bcrMax": 60, "farMin": 100, "farMax": 200, "typicalFar": 150, "law": "국토계획법 시행령 제84·85조 (지자체 조례 150~200%)" },
+    { "id": "R2_GEN", "group": "주거지역", "name": "제2종 일반주거지역", "bcrMax": 60, "farMin": 150, "farMax": 250, "typicalFar": 200, "law": "국토계획법 시행령 제84·85조 (지자체 조례 200~250%)" },
+    { "id": "R3_GEN", "group": "주거지역", "name": "제3종 일반주거지역", "bcrMax": 50, "farMin": 200, "farMax": 300, "typicalFar": 250, "law": "국토계획법 시행령 제84·85조 (지자체 조례 250~300%)" },
+    { "id": "R_SEMI", "group": "주거지역", "name": "준주거지역", "bcrMax": 70, "farMin": 200, "farMax": 500, "typicalFar": 400, "law": "국토계획법 시행령 제84·85조 (지자체 조례 400% 내외)" },
+    { "id": "C_CTR", "group": "상업지역", "name": "중심상업지역", "bcrMax": 90, "farMin": 400, "farMax": 1500, "typicalFar": 1000, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "C_GEN", "group": "상업지역", "name": "일반상업지역", "bcrMax": 80, "farMin": 300, "farMax": 1300, "typicalFar": 800, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "C_NBH", "group": "상업지역", "name": "근린상업지역", "bcrMax": 70, "farMin": 200, "farMax": 900, "typicalFar": 600, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "C_DIST", "group": "상업지역", "name": "유통상업지역", "bcrMax": 80, "farMin": 200, "farMax": 1100, "typicalFar": 600, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "I_EXCL", "group": "공업지역", "name": "전용공업지역", "bcrMax": 70, "farMin": 150, "farMax": 300, "typicalFar": 300, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "I_GEN", "group": "공업지역", "name": "일반공업지역", "bcrMax": 70, "farMin": 200, "farMax": 350, "typicalFar": 350, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "I_SEMI", "group": "공업지역", "name": "준공업지역", "bcrMax": 70, "farMin": 200, "farMax": 400, "typicalFar": 400, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "G_CONS", "group": "녹지지역", "name": "보전녹지지역", "bcrMax": 20, "farMin": 50, "farMax": 80, "typicalFar": 80, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "G_PROD", "group": "녹지지역", "name": "생산녹지지역", "bcrMax": 20, "farMin": 50, "farMax": 100, "typicalFar": 100, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "G_NAT", "group": "녹지지역", "name": "자연녹지지역", "bcrMax": 20, "farMin": 50, "farMax": 100, "typicalFar": 100, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "M_CONS", "group": "관리지역", "name": "보전관리지역", "bcrMax": 20, "farMin": 50, "farMax": 80, "typicalFar": 80, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "M_PROD", "group": "관리지역", "name": "생산관리지역", "bcrMax": 20, "farMin": 50, "farMax": 80, "typicalFar": 80, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "M_PLAN", "group": "관리지역", "name": "계획관리지역", "bcrMax": 40, "farMin": 50, "farMax": 100, "typicalFar": 100, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "AGRI", "group": "비도시", "name": "농림지역", "bcrMax": 20, "farMin": 50, "farMax": 80, "typicalFar": 80, "law": "국토계획법 시행령 제84·85조" },
+    { "id": "NAT_ENV", "group": "비도시", "name": "자연환경보전지역", "bcrMax": 20, "farMin": 50, "farMax": 80, "typicalFar": 80, "law": "국토계획법 시행령 제84·85조" }
+  ],
+  "parkingStandards": [
+    { "id": "P_ENT", "label": "위락시설", "sqmPerSpace": 100, "rule": "시설면적 100㎡당 1대", "law": "주차장법 시행령 별표1 제1호", "majorCodes": ["C"] },
+    { "id": "P_CUL", "label": "문화·집회 / 종교 / 판매 / 운수 / 의료 / 운동 / 업무 / 숙박", "sqmPerSpace": 150, "rule": "시설면적 150㎡당 1대 (지자체 조례로 강화 가능)", "law": "주차장법 시행령 별표1 제2호", "majorCodes": ["B", "D", "F", "G", "H", "I", "J", "M"] },
+    { "id": "P_NBH", "label": "제1·2종 근린생활시설 / 교육연구 / 노유자 / 수련 / 공공", "sqmPerSpace": 200, "rule": "시설면적 200㎡당 1대 (지자체 조례 134~200㎡ 범위)", "law": "주차장법 시행령 별표1 제3호·기타", "majorCodes": ["E", "L"] },
+    { "id": "P_IND", "label": "공장 / 지식산업센터 / 창고·물류", "sqmPerSpace": 350, "rule": "공장 350㎡당 1대 (일반·지산 200~400㎡ 조례 상이)", "law": "주차장법 시행령 별표1 제7호·기타", "majorCodes": ["K"] },
+    { "id": "P_RES_S", "label": "단독·다가구주택", "sqmPerSpace": 100, "rule": "50~150㎡: 1대 / 150㎡ 초과: 1대 + 초과 100㎡당 1대 (다가구는 세대당 기준 별도)", "law": "주차장법 시행령 별표1 제4호", "majorCodes": ["A"] },
+    { "id": "P_RES_M", "label": "공동주택 (아파트·연립·다세대)", "sqmPerSpace": 75, "rule": "전용면적 기준 세대당 1대 이상 (주택건설기준 규정 제27조, 75~85㎡당 1대 수준)", "law": "주택건설기준 등에 관한 규정 제27조", "majorCodes": ["A"] }
+  ],
+  "occupancyAreaRules": [
+    { "id": "OCC_NURSERY", "name": "어린이집 보육실", "zone": "Z1", "sqmPerPerson": 2.64, "defaultPersons": 20, "isLegal": true, "lawRef": "영유아보육법 시행규칙 별표1 (보육실 2.64㎡/인 이상, 총 전용 4.29㎡/인 이상)", "majors": ["H", "E", "M"] },
+    { "id": "OCC_ELDERLY", "name": "노인요양시설 침실", "zone": "Z1", "sqmPerPerson": 6.6, "defaultPersons": 4, "isLegal": true, "lawRef": "노인복지법 시행규칙 별표4 (입소자 1인당 침실 6.6㎡ 이상)", "majors": ["H", "A"] },
+    { "id": "OCC_HOSP_MULTI", "name": "병원 다인 입원실 (4인실)", "zone": "Z1", "sqmPerPerson": 6.3, "defaultPersons": 4, "isLegal": true, "lawRef": "의료법 시행규칙 별표4 (다인실 6.3㎡/인 이상, 최대 4병상)", "majors": ["H"] },
+    { "id": "OCC_HOSP_SINGLE", "name": "병원 1인 입원실", "zone": "Z1", "sqmPerPerson": 10.0, "defaultPersons": 1, "isLegal": true, "lawRef": "의료법 시행규칙 별표4 (1인실 10.0㎡ 이상)", "majors": ["H"] },
+    { "id": "OCC_GOSIWON", "name": "다중생활시설(고시원) 개별실", "zone": "Z1", "sqmPerPerson": 7.0, "defaultPersons": 1, "isLegal": true, "lawRef": "다중생활시설 건축기준 (실당 7.0㎡ 이상, 창문 기준)", "majors": ["A", "D"] },
+    { "id": "OCC_SCHOOL", "name": "초·중·고 보통교실", "zone": "Z1", "sqmPerPerson": 2.4, "defaultPersons": 28, "isLegal": false, "lawRef": "학교시설 계획 기준 (학급당 25~30명, 1실 약 66~67.5㎡)", "majors": ["E"] },
+    { "id": "OCC_LECTURE", "name": "대학 강의실 · 학원 강의실", "zone": "Z1", "sqmPerPerson": 1.8, "defaultPersons": 40, "isLegal": false, "lawRef": "계획 기준값 (1.5~2.0㎡/인, 학원은 시·도 조례 확인)", "majors": ["E"] },
+    { "id": "OCC_LIBRARY", "name": "도서관 일반 열람실", "zone": "Z1", "sqmPerPerson": 2.3, "defaultPersons": 60, "isLegal": false, "lawRef": "도서관 시설 계획 기준 (2.0~2.5㎡/석)", "majors": ["E", "F", "M"] },
+    { "id": "OCC_OFFICE", "name": "오피스 업무공간 (오픈플랜)", "zone": "Z1", "sqmPerPerson": 9.5, "defaultPersons": 30, "isLegal": false, "lawRef": "계획 기준값 (전용 8~12㎡/인, 공공청사 기준 참고)", "majors": ["B", "M"] },
+    { "id": "OCC_MEETING", "name": "회의실 · 세미나실", "zone": "Z3", "sqmPerPerson": 2.2, "defaultPersons": 16, "isLegal": false, "lawRef": "계획 기준값 (2.0~2.5㎡/인)", "majors": ["B", "E", "F", "M"] },
+    { "id": "OCC_THEATER", "name": "공연장 · 대강당 객석부", "zone": "Z1", "sqmPerPerson": 0.75, "defaultPersons": 300, "isLegal": false, "lawRef": "계획 기준값 (객석부 0.6~0.8㎡/석, 연면적 4~8㎡/석)", "majors": ["F", "E", "G"] },
+    { "id": "OCC_EXHIBITION", "name": "전시실 (동시 체류 관람객)", "zone": "Z1", "sqmPerPerson": 4.0, "defaultPersons": 120, "isLegal": false, "lawRef": "박물관·미술관 계획 기준 (동시 관람객 1인당 3.5~5.0㎡)", "majors": ["F"] },
+    { "id": "OCC_DINING", "name": "식당 · 카페 객석부", "zone": "Z1", "sqmPerPerson": 1.4, "defaultPersons": 50, "isLegal": false, "lawRef": "계획 기준값 (1.0~1.5㎡/석, 주방은 객석의 30~50% 별도)", "majors": ["C", "D", "M"] },
+    { "id": "OCC_WORSHIP", "name": "예배당 · 대법당 회중석", "zone": "Z1", "sqmPerPerson": 0.9, "defaultPersons": 400, "isLegal": false, "lawRef": "종교시설 계획 기준 (장궤·의자석 0.7~1.0㎡/인)", "majors": ["G"] },
+    { "id": "OCC_GYM", "name": "체력단련장 · 실내 운동실", "zone": "Z1", "sqmPerPerson": 5.0, "defaultPersons": 30, "isLegal": false, "lawRef": "체육시설 계획 기준 (4.0~6.0㎡/인)", "majors": ["I", "M"] },
+    { "id": "OCC_WAITING", "name": "병원 외래 · 민원 대기홀", "zone": "Z2", "sqmPerPerson": 1.8, "defaultPersons": 50, "isLegal": false, "lawRef": "계획 기준값 (대기 인원당 1.5~2.0㎡)", "majors": ["H", "B", "J"] }
+  ],
+  "zoningTheory": {
+    "references": [
+      "Francis D. K. Ching, Architecture: Form, Space, and Order (공간 조직·위계·축)",
+      "Edward T. White, Space Adjacency Analysis (인접성 매트릭스·버블 다이어그램)",
+      "William M. Peña, Problem Seeking (프로그래밍 4요소: 기능·형태·경제·시간)",
+      "Ernst Neufert, Architects' Data (유형별 원단위·동선·모듈 기준)",
+      "건축계획 각론 및 공공건축 기획 업무 매뉴얼 (국토교통부·건축공간연구원 AURI)"
+    ],
+    "fourPrinciples": [
+      { "title": "1. 공(公) → 사(私) 영역 위계 (Public-to-Private Gradient)", "desc": "가로·진입부에서 가까운 곳에 불특정 다수의 공용 공간(Z2)을 두고, 깊숙한 곳이나 상층에 정숙·보안·사적 공간(Z1/Z4)을 배치해 자연스러운 영역 경계를 만든다." },
+      { "title": "2. 다중 동선의 진입부 분리 (Circulation Separation)", "desc": "이용자(관람객·환자·고객), 직원·운영자, 물품·하역(서비스), 특수 동선(감염환자·유물·운구·피의자)은 대지 진입 시점부터 교차하지 않게 분리한다." },
+      { "title": "3. 소음·환경·구조 하중 조닝 (Environmental & Structural Grouping)", "desc": "소음·진동·냄새 발생 공간(기계실·하역·주방·체육관)은 정숙 공간과 이격(완충 존 삽입)하고, 대스팬·고하중 실(수장고·기계실·대강당)은 저층 또는 지하에 배치한다." },
+      { "title": "4. 시간대·보안·확장성 조닝 (Time-based & Future Flexibility)", "desc": "야간·주말 개방 구역(지역 개방 도서관·강당·민원실)은 주 업무·교육 영역과 독립 시건(셔터/출입통제)이 가능하게 묶고, 장래 증축 방향을 열어 둔다." }
+    ],
+    "sevenPatterns": [
+      { "name": "공–사 그라데이션", "types": "주거, 숙박, 노유자·복지", "core": "진입 → 공용(거실/로비) → 반사적 → 사적(침실) 순차 배열", "caution": "전실·완충 공간 누락 시 프라이버시 침해" },
+      { "name": "프런트–백 (Front/Back of House)", "types": "호텔, 판매시설, 공연장, 레스토랑", "core": "고객 노출 영역과 직원·주방·하역 영역을 명확한 경계선으로 분리", "caution": "서비스 코어·화물 EV가 고객 로비를 가로지르지 않게 계획" },
+      { "name": "다중 동선 분리 (3~5축)", "types": "종합병원, 박물관, 공항, 장례식장, 교정", "core": "청결/오염, 관람객/유물/직원 등 독립 동선 체계 구축", "caution": "엘리베이터·계단 공유 시 보안·위생 붕괴" },
+      { "name": "클러스터 (Cluster + Hub)", "types": "학교, 연구소, 오피스, 유니트케어 요양원", "core": "기능 단위 모듈을 묶고 중앙 공용 허브(라운지·코어)로 연결", "caution": "모듈 확장 시 채광·피난 보행거리(30~50m) 확보" },
+      { "name": "수직 스택 (Vertical Stack)", "types": "고층 오피스, 주상복합, 대형 복합건축, 데이터센터", "core": "용도별 층 블록 적층 + 저층 포디엄/상층 타워 전용 코어 분리", "caution": "코어 면적 증가(그로싱 상승)와 설비 트랜스퍼 층 고려" },
+      { "name": "선형 공정 흐름 (Linear Flow)", "types": "공장, 물류센터, 자원순환, 도축장, 대형 주방", "core": "반입 → 전처리 → 주공정 → 포장 → 반출의 일방향 흐름", "caution": "역류·교차 오염 금지, 대형 차량 회전반경 확보" },
+      { "name": "대공간 + 링 (Big Box + Ring)", "types": "체육관, 공연장, 컨벤션, 종교시설", "core": "중앙 무주 대공간을 로비·탈의·분장·기계 지원실이 둘러싸는 배치", "caution": "대규모 동시 퇴장 피난구 분산 및 음향 완충(전실)" }
+    ],
+    "verticalRules": [
+      { "floor": "지하층 (B1~B2)", "zones": "Z5 서비스·설비 / Z6 주차 / 특수(수장고·하역)", "reason": "고하중(기계·주차·수장), 소음·진동 차폐, 지상부 외부공간 확보 (침수·방수·채광 주의)" },
+      { "floor": "저층부 (1F~2F)", "zones": "Z2 공용·진입 / 대공간 / 민원·상업·노유자", "reason": "보행자 접근성 최우선, 피난 약자(어린이·노인·환자) 수평 피난, 대스팬 구조 유리" },
+      { "floor": "중층부 (3F~기준층)", "zones": "Z1 핵심 공간 (업무·교실·전시·병동)", "reason": "균질한 기준층 모듈 반복, 채광·조망 확보, 코어 효율 극대화" },
+      { "floor": "상층부 / 최상층", "zones": "Z4 관리·임원 / 조망 특화(스카이라운지·객실) / 정숙실", "reason": "높은 보안·프라이버시, 조망 프리미엄, 소음 최소화" },
+      { "floor": "옥상 / PH", "zones": "Z5 공조·냉각탑·태양광 / 옥상정원", "reason": "배기·외기 도입, 신재생 설비, 휴게 공간(추락방지·방수)" }
+    ]
+  }
+}

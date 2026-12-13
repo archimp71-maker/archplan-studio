@@ -63,6 +63,12 @@ export interface RoomItem {
   qty: number;
   unitArea: number;
   note: string;
+  // Optional occupancy-based (사용인원 기반) calculation fields
+  calcMode?: 'fixed' | 'per_person';
+  persons?: number;
+  sqmPerPerson?: number;
+  legalMinSqmPerPerson?: number;
+  lawRef?: string;
 }
 
 export interface RawRoomItem {
@@ -75,12 +81,30 @@ export interface RawRoomItem {
   note: string;
 }
 
+export interface ZoningNodeItem {
+  id: string;
+  label: string;
+  zone: ZoneCode | 'ENT' | 'SVC';
+  floor: 'B1' | '1F' | '2F' | '3F+' | 'RF';
+  x: number;
+  y: number;
+}
+
+export interface ZoningEdgeItem {
+  id: string;
+  from: string;
+  to: string;
+  type: 'main' | 'adjacent' | 'controlled';
+}
+
 export interface ZoningInfo {
   horizontal: string;
   vertical: string;
   circulation: string;
   adjacency: string;
   mermaid: string;
+  nodes?: ZoningNodeItem[];
+  edges?: ZoningEdgeItem[];
 }
 
 export interface VariantItem {
@@ -130,6 +154,8 @@ export interface ProcessData {
 }
 
 export interface SiteParams {
+  zoningDistrictId?: string;
+  parkingStandardId?: string;
   siteArea: number;
   bcrLimit: number; // 건폐율 %
   farLimit: number; // 용적률 %

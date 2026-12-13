@@ -14,6 +14,7 @@ import taxonomyJson from './data/taxonomy.json';
 import programsJson from './data/programs.json';
 import processJson from './data/process.json';
 import mindmapJson from './data/mindmap.json';
+import regulationsJson from './data/regulations.json';
 import {
   AppMode,
   MindmapNode,
@@ -48,23 +49,34 @@ function modelToRooms(model: ProgramModel): RoomItem[] {
     name: r.name,
     qty: r.qty,
     unitArea: r.unitArea,
+    calcMode: 'fixed',
     note: r.note,
   }));
 }
 
+function findParkingForMajor(majorCode: string) {
+  return (
+    regulationsJson.parkingStandards.find((p) => p.majorCodes.includes(majorCode)) ||
+    regulationsJson.parkingStandards[1]
+  );
+}
+
 function createInitialProject(modelCode = 'F2'): ProjectState {
   const model = programsData.models.find((m) => m.code === modelCode) || programsData.models[0];
+  const park = findParkingForMajor(model.majorCode);
   return {
     projectName: '신규 건축계획 프로젝트',
     clientName: '',
     location: '',
     selectedModelCode: model.code,
     site: {
+      zoningDistrictId: 'R2_GEN',
+      parkingStandardId: park.id,
       siteArea: Math.max(500, Math.round(model.grossArea * 0.7)),
       bcrLimit: 60,
       farLimit: 200,
       floorsAbove: 4,
-      parkingPerSqm: 150,
+      parkingPerSqm: park.sqmPerSpace,
     },
     rooms: modelToRooms(model),
     grossingFactor: model.grossingFactor,
@@ -92,8 +104,8 @@ function createInitialProject(modelCode = 'F2'): ProjectState {
 const NAV_ITEMS: { id: ModuleId; label: string; short: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'process', label: '1. 통합 프로세스', short: '30단계 · 8기준', icon: ClipboardCheck },
   { id: 'taxonomy', label: '2. 유형·용도 탐색기', short: '13대·51중·164소', icon: Building2 },
-  { id: 'program', label: '3. 스페이스 프로그램', short: '면적 계산기', icon: Calculator },
-  { id: 'zoning', label: '4. 조닝 에디터', short: '수평·수직·다이어그램', icon: Network },
+  { id: 'program', label: '3. 스페이스 프로그램', short: '법규 · 인원계산기', icon: Calculator },
+  { id: 'zoning', label: '4. 비주얼 조닝', short: '드래그 보드 · 이론', icon: Network },
   { id: 'concept', label: '5. 컨셉·디자인요소', short: '7단계 · 매트릭스', icon: Lightbulb },
   { id: 'export', label: '6. 마인드맵·내보내기', short: 'Excel · PDF · JSON', icon: GitBranch },
 ];
@@ -125,9 +137,15 @@ export default function App() {
   const handleSelectModel = (code: string, jumpToProgram = false) => {
     const m = programsData.models.find((x) => x.code === code);
     if (!m) return;
+    const park = findParkingForMajor(m.majorCode);
     setProject((prev) => ({
       ...prev,
       selectedModelCode: m.code,
+      site: {
+        ...prev.site,
+        parkingStandardId: park.id,
+        parkingPerSqm: park.sqmPerSpace,
+      },
       rooms: modelToRooms(m),
       grossingFactor: m.grossingFactor,
       zoning: { ...m.zoning },
