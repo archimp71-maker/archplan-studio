@@ -1,8 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { FileSpreadsheet, FileText, Download, Upload, Search, GitBranch, CheckCircle2 } from 'lucide-react';
-import { MindmapNode, ProcessData, ProgramModel, ProjectState } from '../types';
+import {
+  FileSpreadsheet,
+  FileText,
+  Download,
+  Upload,
+  Search,
+  GitBranch,
+  CheckCircle2,
+  Cpu,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
+import { LocalLLMConfig, MindmapNode, ProcessData, ProgramModel, ProjectState } from '../types';
 import { MermaidBox } from '../components/MermaidBox';
+import { DEFAULT_LLM_CONFIG, listLocalModels, runLocalLlm } from '../utils/localLlm';
 
 interface Props {
   mindmapData: MindmapNode;
@@ -10,6 +22,7 @@ interface Props {
   project: ProjectState;
   currentModel: ProgramModel;
   onImportProject: (p: ProjectState) => void;
+  onChangeLlmConfig: (cfg: LocalLLMConfig) => void;
 }
 
 interface FlatNode {
@@ -31,9 +44,57 @@ export const MindmapExportModule: React.FC<Props> = ({
   project,
   currentModel,
   onImportProject,
+  onChangeLlmConfig,
 }) => {
-  const [tab, setTab] = useState<'export' | 'mindmap'>('export');
+  const [tab, setTab] = useState<'export' | 'llm' | 'mindmap'>('export');
   const [statusMsg, setStatusMsg] = useState<string>('');
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [llmConnected, setLlmConnected] = useState<boolean | null>(null);
+  const [llmBusy, setLlmBusy] = useState(false);
+  const [llmPrompt, setLlmPrompt] = useState('현재 프로젝트의 대지·법규·스페이스 프로그램·조닝·3D 매스를 종합 검토하고 보완점을 5가지로 정리해 주세요.');
+  const [llmReply, setLlmReply] = useState('');
+
+  const llmConfig = project.llmConfig || DEFAULT_LLM_CONFIG;
+
+  const checkLlm = async () => {
+    setLlmBusy(true);
+    const res = await listLocalModels(llmConfig);
+    setLlmBusy(false);
+    setLlmConnected(res.ok);
+    setAvailableModels(res.models);
+    if (res.ok && res.models.length > 0 && !res.models.includes(llmConfig.model)) {
+      onChangeLlmConfig({ ...llmConfig, model: res.models[0] });
+    }
+    setStatusMsg(
+      res.ok
+        ? `로컬 LLM 연결 성공 — 설치된 모델 ${res.models.length}개 감지`
+        : `로컬 LLM 미연결 (${res.error}). PC에서 Ollama를 실행한 뒤 다시 확인하세요.`
+    );
+  };
+
+  const askLocalLlm = async () => {
+    setLlmBusy(true);
+    const context = [
+      `프로젝트: ${project.projectName} (${currentModel.code} ${currentModel.title})`,
+      `위치: ${project.location || '미지정'} / 대지면적: ${project.site.siteArea}㎡ / 건폐율 한도: ${project.site.bcrLimit}% / 용적률 한도: ${project.site.farLimit}% / 지상 ${project.site.floorsAbove}층`,
+      `계획 연면적: ${grossArea}㎡ (순면적 ${Math.round(netArea)}㎡, 그로싱 ×${project.grossingFactor})`,
+      project.registry ? `등기부등본: 지목 ${project.registry.landCategory}, 갑구 ${project.registry.ownershipSummary}, 을구 ${project.registry.encumbranceSummary}` : '등기부등본: 미첨부',
+      `조닝: 수평(${project.zoning.horizontal}) / 수직(${project.zoning.vertical})`,
+      `컨셉: ${project.concept.conceptStatement} (${project.concept.primaryConceptType})`,
+    ].join('\n');
+
+    const res = await runLocalLlm(
+      llmConfig,
+      '당신은 한국 건축계획·법규·설계 실무 전문 AI 비서입니다. 주어진 프로젝트 데이터를 바탕으로 실무적이고 구체적인 조언을 한국어로 제공하세요.',
+      `${context}\n\n[질문]\n${llmPrompt}`
+    );
+    setLlmBusy(false);
+    if (res.ok) {
+      setLlmReply(res.text);
+    } else {
+      setStatusMsg(`로컬 LLM 호출 실패: ${res.error}`);
+    }
+  };
 
   // Mindmap state
   const [mmQuery, setMmQuery] = useState('');
@@ -243,18 +304,24 @@ export const MindmapExportModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <GitBranch className="w-5 h-5 text-blue-600" />
-            6. 통합 마인드맵 · 보고서 내보내기 (Excel / PDF / JSON)
+            8. 로컬 LLM (오프라인 AI) · 마인드맵 · 보고서 내보내기
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            10개 가지 전체 지식 마인드맵 탐색 · 실무용 Excel 면적표 & A4 PDF 기획보고서 출력
+            내 PC 독립 실행 로컬 LLM(Ollama/LM Studio) 연동 · 10가지 통합 마인드맵 · Excel/PDF 보고서 출력
           </p>
         </div>
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
           <button
             onClick={() => setTab('export')}
             className={`px-3 py-1.5 rounded-md transition ${tab === 'export' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
           >
             실무 보고서 · 내보내기
+          </button>
+          <button
+            onClick={() => setTab('llm')}
+            className={`px-3 py-1.5 rounded-md transition inline-flex items-center gap-1 ${tab === 'llm' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+          >
+            <Cpu className="w-3.5 h-3.5" /> 로컬 LLM 설정·비서
           </button>
           <button
             onClick={() => setTab('mindmap')}
@@ -269,6 +336,123 @@ export const MindmapExportModule: React.FC<Props> = ({
         <div className="no-print flex items-center gap-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-xl">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           {statusMsg}
+        </div>
+      )}
+
+      {tab === 'llm' && (
+        <div className="space-y-4">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-indigo-600" />
+                  컴퓨터 독립 실행용 로컬 LLM 연결 (100% 오프라인 · 데이터 외부 유출 없음)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  PC에 Ollama 또는 LM Studio가 실행 중이면 인터넷 없이 등기부등본·법규·3D 매스·컨셉 스케치를 AI로 분석합니다.
+                </p>
+              </div>
+              <button
+                onClick={checkLlm}
+                disabled={llmBusy}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${llmBusy ? 'animate-spin' : ''}`} />
+                로컬 LLM 연결 확인
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">로컬 엔진 종류</label>
+                <select
+                  value={llmConfig.provider}
+                  onChange={(e) => {
+                    const p = e.target.value as LocalLLMConfig['provider'];
+                    onChangeLlmConfig({
+                      ...llmConfig,
+                      provider: p,
+                      endpoint: p === 'ollama' ? 'http://127.0.0.1:11434' : 'http://127.0.0.1:1234/v1',
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold"
+                >
+                  <option value="ollama">Ollama (권장 — 기본 포트 11434)</option>
+                  <option value="openai_compat">LM Studio / OpenAI 호환 로컬 API (1234)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">로컬 서버 주소</label>
+                <input
+                  type="text"
+                  value={llmConfig.endpoint}
+                  onChange={(e) => onChangeLlmConfig({ ...llmConfig, endpoint: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">사용할 로컬 모델명</label>
+                {availableModels.length > 0 ? (
+                  <select
+                    value={llmConfig.model}
+                    onChange={(e) => onChangeLlmConfig({ ...llmConfig, model: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50 font-mono font-bold"
+                  >
+                    {availableModels.map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={llmConfig.model}
+                    onChange={(e) => onChangeLlmConfig({ ...llmConfig, model: e.target.value })}
+                    placeholder="예: qwen2.5:7b 또는 gemma3:4b"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <div className="font-bold text-slate-900">
+                Windows PC 최초 1회 오프라인 LLM 설치 방법 (무료 · 3분):
+              </div>
+              <div>1. <strong>ollama.com</strong> 에서 Windows용 Ollama 설치 후 실행</div>
+              <div>2. 명령 프롬프트(CMD)에서 한국어·건축 분석용 모델 1회 다운로드: <code className="px-1.5 py-0.5 rounded bg-slate-200 font-mono">ollama pull qwen2.5:7b</code> (스케치 이미지 분석까지 하려면 <code className="px-1.5 py-0.5 rounded bg-slate-200 font-mono">ollama pull gemma3:4b</code>)</div>
+              <div>3. 이후 인터넷을 끊어도 본 프로그램이 내 컴퓨터의 로컬 LLM으로 등기부등본·매스·컨셉을 독립 분석합니다.</div>
+              {llmConnected !== null && (
+                <div className={`pt-1 font-bold ${llmConnected ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  현재 상태: {llmConnected ? `● 연결됨 (${availableModels.length}개 모델 사용 가능)` : '○ 대기 중 (Ollama 미실행 — 기본 규칙 기반 기능은 LLM 없이도 100% 정상 작동)'}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-indigo-600" />
+              프로젝트 종합 AI 건축기획 비서 (현재 대지·등기·면적·조닝 자동 주입)
+            </div>
+            <textarea
+              rows={3}
+              value={llmPrompt}
+              onChange={(e) => setLlmPrompt(e.target.value)}
+              className="w-full text-xs p-3 rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-400"
+            />
+            <button
+              onClick={askLocalLlm}
+              disabled={llmBusy}
+              className="px-4 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {llmBusy ? '로컬 LLM 추론 중...' : '로컬 LLM에 종합 검토 요청'}
+            </button>
+            {llmReply && (
+              <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+                {llmReply}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

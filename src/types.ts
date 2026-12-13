@@ -1,5 +1,13 @@
 export type AppMode = 'study' | 'practice';
-export type ModuleId = 'process' | 'taxonomy' | 'program' | 'zoning' | 'concept' | 'export';
+export type ModuleId =
+  | 'process'
+  | 'taxonomy'
+  | 'site'
+  | 'program'
+  | 'zoning'
+  | 'massing'
+  | 'concept'
+  | 'export';
 export type ZoneCode = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
 export interface SubTypeItem {
@@ -189,12 +197,68 @@ export interface ConceptWorksheet {
   elements: DesignElementRow[];
 }
 
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface RegistryRiskItem {
+  section: '표제부' | '갑구' | '을구';
+  level: 'high' | 'medium' | 'ok';
+  title: string;
+  detail: string;
+}
+
+export interface RegistryAnalysis {
+  fileName: string;
+  rawText: string;
+  address: string;
+  landCategory: string; // 지목 (대, 전, 답, 임야 등)
+  areaSqm: number | null;
+  ownershipSummary: string;
+  encumbranceSummary: string;
+  risks: RegistryRiskItem[];
+  llmReview?: string;
+}
+
+export interface CadastralData {
+  fileName?: string;
+  imageDataUrl?: string;
+  parcelMeters: Point2D[];
+  areaSqm: number;
+  northAngleDeg: number;
+}
+
+export interface MassingSettings {
+  frontSetback: number; // 전면(도로) 이격 m
+  sideSetback: number;  // 측면 인접대지 이격 m
+  rearSetback: number;  // 후면(북측) 이격 m
+  floorHeight: number;  // 층고 m
+  podiumFloors: number; // 저층 포디엄 층수
+  towerInset: number;   // 상층부 추가 후퇴 m
+  applySolarSetback: boolean; // 정북방향 일조권 사선제한 적용
+  sketchImageDataUrl?: string;
+  massSnapshotDataUrl?: string;
+  designDevNotes: string;
+  llmDesignProposal?: string;
+}
+
+export interface LocalLLMConfig {
+  provider: 'ollama' | 'openai_compat';
+  endpoint: string;
+  model: string;
+}
+
 export interface ProjectState {
   projectName: string;
   clientName: string;
   location: string;
   selectedModelCode: string;
   site: SiteParams;
+  registry?: RegistryAnalysis;
+  cadastral?: CadastralData;
+  massing?: MassingSettings;
+  llmConfig?: LocalLLMConfig;
   rooms: RoomItem[];
   grossingFactor: number;
   zoning: ZoningInfo;
