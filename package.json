@@ -1,0 +1,61 @@
+{
+  "name": "archplan-studio",
+  "version": "1.0.0",
+  "description": "건축계획 스터디 및 설계 실무 통합 프로그램 (ArchPlan Studio)",
+  "main": "electron/main.cjs",
+  "homepage": "./",
+  "scripts": {
+    "dev": "vite",
+    "build:data": "python3 scripts/build_data.py",
+    "build:web": "tsc --noEmit && vite build",
+    "build": "npm run build:web",
+    "build:win": "npm run build:web && electron-builder --win portable",
+    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "mermaid": "^11.4.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.archplan.studio",
+    "productName": "ArchPlan Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ArchPlan-Studio-${version}-Portable.exe"
+    },
+    "portable": {
+      "artifactName": "ArchPlan-Studio-${version}-Portable.exe"
+    }
+  }
+}

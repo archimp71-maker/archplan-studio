@@ -1,0 +1,528 @@
+import React, { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { FileSpreadsheet, FileText, Download, Upload, Search, GitBranch, CheckCircle2 } from 'lucide-react';
+import { MindmapNode, ProcessData, ProgramModel, ProjectState } from '../types';
+import { MermaidBox } from '../components/MermaidBox';
+
+interface Props {
+  mindmapData: MindmapNode;
+  processData: ProcessData;
+  project: ProjectState;
+  currentModel: ProgramModel;
+  onImportProject: (p: ProjectState) => void;
+}
+
+interface FlatNode {
+  id: string;
+  node: MindmapNode;
+  depth: number;
+  branchIdx: number;
+  path: string[];
+}
+
+const BRANCH_COLORS = [
+  '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#0891b2',
+  '#ea580c', '#4f46e5', '#d97706', '#db2777', '#0f766e',
+];
+
+export const MindmapExportModule: React.FC<Props> = ({
+  mindmapData,
+  processData,
+  project,
+  currentModel,
+  onImportProject,
+}) => {
+  const [tab, setTab] = useState<'export' | 'mindmap'>('export');
+  const [statusMsg, setStatusMsg] = useState<string>('');
+
+  // Mindmap state
+  const [mmQuery, setMmQuery] = useState('');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({ root: true });
+  const [selectedNode, setSelectedNode] = useState<FlatNode>({
+    id: 'root',
+    node: mindmapData,
+    depth: 0,
+    branchIdx: 0,
+    path: [mindmapData.t],
+  });
+
+  const netArea = project.rooms.reduce((a, r) => a + r.qty * r.unitArea, 0);
+  const grossArea = Math.round(netArea * project.grossingFactor);
+  const coreArea = Math.max(0, grossArea - netArea);
+
+  const handleExportExcel = () => {
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Overview
+    const overviewRows = [
+      ['항목', '내용'],
+      ['프로젝트명', project.projectName],
+      ['발주처', project.clientName || '-'],
+      ['대지 위치', project.location || '-'],
+      ['선택 건축유형', `${currentModel.code} ${currentModel.title}`],
+      ['기준 모델', currentModel.baseModel],
+      ['대지면적 (㎡)', project.site.siteArea],
+      ['건폐율 한도 (%)', project.site.bcrLimit],
+      ['용적률 한도 (%)', project.site.farLimit],
+      ['계획 순면적 (㎡)', Math.round(netArea)],
+      ['그로싱 계수', project.grossingFactor],
+      ['계획 연면적 (㎡)', grossArea],
+      ['예상 법정 주차대수 (대)', Math.ceil(grossArea / Math.max(1, project.site.parkingPerSqm))],
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(overviewRows), '1_프로젝트개요');
+
+    // Sheet 2: Space Program
+    const progRows: (string | number)[][] = [
+      ['존', '실명', '수량', '실당면적(㎡)', '소계(㎡)', '산정근거·비고'],
+      ...project.rooms.map((r) => [r.zoneLabel, r.name, r.qty, r.unitArea, Math.round(r.qty * r.unitArea), r.note]),
+      ['순면적 합계', '', '', '', Math.round(netArea), ''],
+      ['공용·코어·벽체', `그로싱 ×${project.grossingFactor.toFixed(2)}`, '', '', Math.round(coreArea), '복도·계단·EV·벽체·샤프트'],
+      ['계획 연면적', '', '', '', grossArea, `약 ${(grossArea / 3.3058).toFixed(0)}평`],
+      ['Z6 외부(별도)', currentModel.externalNote, '', '', Math.round(currentModel.externalArea), '연면적 제외'],
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(progRows), '2_스페이스프로그램');
+
+    // Sheet 3: Zoning
+    const zoningRows = [
+      ['조닝 축', '계획 내용'],
+      ['수평 조닝', project.zoning.horizontal],
+      ['수직 조닝', project.zoning.vertical],
+      ['동선 분리', project.zoning.circulation],
+      ['인접 관계', project.zoning.adjacency],
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(zoningRows), '3_조닝계획');
+
+    // Sheet 4: Concept & Design Elements
+    const conceptRows: string[][] = [
+      ['구분', '코드', '분류/연결원칙', '내용/디자인요소', '사양'],
+      ['핵심 이슈', '-', '-', project.concept.projectIssues, ''],
+      ['문제 정의', '-', '-', project.concept.problemStatement, ''],
+      ['컨셉 문장', '-', project.concept.primaryConceptType, project.concept.conceptStatement, project.concept.chingKeywords],
+      ...project.concept.principles.map((p) => ['디자인 원칙', p.code, '-', p.title, p.description]),
+      ...project.concept.elements.map((e) => ['디자인 요소', e.code, `${e.category} / ${e.principleCode}`, e.element, e.spec]),
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(conceptRows), '4_컨셉_디자인요소');
+
+    // Sheet 5: 30-step Checklist
+    const checkRows: string[][] = [['그룹', '단계', '완료여부', '실무 메모']];
+    (processData.master30.c || []).forEach((g, gi) => {
+      (g.c || []).forEach((st, si) => {
+        const key = `${gi}-${si}`;
+        checkRows.push([g.t, st.t, project.stepChecks[key] ? '완료' : '미완료', project.stepMemos[key] || '']);
+      });
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(checkRows), '5_30단계체크리스트');
+
+    const safeName = (project.projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+    XLSX.writeFile(wb, `${safeName}_스페이스프로그램.xlsx`);
+    setStatusMsg('Excel(.xlsx) 파일이 생성되었습니다.');
+  };
+
+  const handleExportPDF = async () => {
+    const safeName = (project.projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+    if (window.archplanAPI?.isElectron) {
+      const res = await window.archplanAPI.exportPDF(`${safeName}_기획보고서.pdf`);
+      if (res.ok) setStatusMsg(`PDF 저장 완료: ${res.filePath}`);
+      else if (!res.canceled) setStatusMsg(`PDF 저장 실패: ${res.error}`);
+    } else {
+      window.print();
+      setStatusMsg('브라우저 인쇄(PDF 저장) 대화상자를 열었습니다.');
+    }
+  };
+
+  const handleSaveJson = async () => {
+    const safeName = (project.projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+    const content = JSON.stringify(project, null, 2);
+    if (window.archplanAPI?.isElectron) {
+      const res = await window.archplanAPI.saveProject(`${safeName}.archplan.json`, content);
+      if (res.ok) setStatusMsg(`프로젝트 저장 완료: ${res.filePath}`);
+    } else {
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}.archplan.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMsg('프로젝트 파일(.archplan.json)을 다운로드했습니다.');
+    }
+  };
+
+  const handleLoadJson = async (e?: React.ChangeEvent<HTMLInputElement>) => {
+    if (window.archplanAPI?.isElectron && !e) {
+      const res = await window.archplanAPI.openProject();
+      if (res.ok && res.content) {
+        onImportProject(JSON.parse(res.content));
+        setStatusMsg(`프로젝트를 불러왔습니다: ${res.filePath}`);
+      }
+      return;
+    }
+    const file = e?.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    onImportProject(JSON.parse(text));
+    setStatusMsg(`프로젝트를 불러왔습니다: ${file.name}`);
+  };
+
+  // Mindmap search & level helpers
+  const setLevel = (maxDepth: number) => {
+    const next: Record<string, boolean> = {};
+    const walk = (n: MindmapNode, id: string, depth: number) => {
+      if (depth < maxDepth) next[id] = true;
+      (n.c || []).forEach((ch, i) => walk(ch, `${id}.${i}`, depth + 1));
+    };
+    walk(mindmapData, 'root', 0);
+    setExpanded(next);
+  };
+
+  const matchesSearch = useMemo(() => {
+    const q = mmQuery.trim().toLowerCase();
+    if (!q) return new Set<string>();
+    const hits = new Set<string>();
+    const walk = (n: MindmapNode, id: string): boolean => {
+      const text = (n.t + ' ' + (Array.isArray(n.d) ? n.d.join(' ') : n.d || '')).toLowerCase();
+      let hit = text.includes(q);
+      (n.c || []).forEach((ch, i) => {
+        if (walk(ch, `${id}.${i}`)) hit = true;
+      });
+      if (hit) hits.add(id);
+      return hit;
+    };
+    walk(mindmapData, 'root');
+    return hits;
+  }, [mmQuery, mindmapData]);
+
+  const renderTreeNode = (node: MindmapNode, id: string, depth: number, branchIdx: number, path: string[]) => {
+    const q = mmQuery.trim();
+    if (q && !matchesSearch.has(id)) return null;
+    const hasKids = (node.c || []).length > 0;
+    const isOpen = q ? true : !!expanded[id];
+    const color = depth === 0 ? '#1d4ed8' : BRANCH_COLORS[branchIdx % BRANCH_COLORS.length];
+    const isSel = selectedNode.id === id;
+
+    return (
+      <div key={id} className="select-none">
+        <div className="flex items-center gap-1.5 py-1">
+          {hasKids ? (
+            <button
+              onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
+              className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold border shrink-0"
+              style={{ borderColor: color, color: isOpen ? color : '#fff', background: isOpen ? '#fff' : color }}
+            >
+              {isOpen ? '−' : node.c!.length}
+            </button>
+          ) : (
+            <span className="w-5 h-5 flex items-center justify-center shrink-0">
+              <span className="w-2 h-2 rounded-full" style={{ background: color }} />
+            </span>
+          )}
+          <button
+            onClick={() => setSelectedNode({ id, node, depth, branchIdx, path })}
+            className={`text-left px-2.5 py-1 rounded-lg text-xs transition border ${
+              isSel ? 'ring-2 ring-blue-500 font-bold bg-blue-50' : 'bg-white hover:bg-slate-50'
+            }`}
+            style={{ borderColor: depth <= 1 ? color : '#e2e8f0' }}
+          >
+            {node.t}
+          </button>
+        </div>
+        {hasKids && isOpen && (
+          <div className="ml-5 pl-3 border-l-2 space-y-0.5" style={{ borderColor: color + '44' }}>
+            {node.c!.map((ch, idx) =>
+              renderTreeNode(ch, `${id}.${idx}`, depth + 1, depth === 0 ? idx : branchIdx, [...path, ch.t])
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <GitBranch className="w-5 h-5 text-blue-600" />
+            6. 통합 마인드맵 · 보고서 내보내기 (Excel / PDF / JSON)
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            10개 가지 전체 지식 마인드맵 탐색 · 실무용 Excel 면적표 & A4 PDF 기획보고서 출력
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
+          <button
+            onClick={() => setTab('export')}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'export' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+          >
+            실무 보고서 · 내보내기
+          </button>
+          <button
+            onClick={() => setTab('mindmap')}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'mindmap' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+          >
+            통합 마인드맵 (10가지)
+          </button>
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div className="no-print flex items-center gap-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-xl">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {statusMsg}
+        </div>
+      )}
+
+      {tab === 'export' && (
+        <div className="space-y-5">
+          {/* Action bar */}
+          <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              onClick={handleExportExcel}
+              className="flex items-center gap-3 p-4 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-xs text-left"
+            >
+              <FileSpreadsheet className="w-7 h-7 shrink-0" />
+              <div>
+                <div className="font-bold text-sm">Excel 면적표 (.xlsx)</div>
+                <div className="text-[11px] opacity-90">5개 시트 (개요·면적·조닝·컨셉·체크)</div>
+              </div>
+            </button>
+            <button
+              onClick={handleExportPDF}
+              className="flex items-center gap-3 p-4 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition shadow-xs text-left"
+            >
+              <FileText className="w-7 h-7 shrink-0" />
+              <div>
+                <div className="font-bold text-sm">PDF 기획보고서</div>
+                <div className="text-[11px] opacity-90">아래 A4 보고서 그대로 인쇄/저장</div>
+              </div>
+            </button>
+            <button
+              onClick={handleSaveJson}
+              className="flex items-center gap-3 p-4 rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition shadow-xs text-left"
+            >
+              <Download className="w-7 h-7 shrink-0" />
+              <div>
+                <div className="font-bold text-sm">프로젝트 저장 (.archplan)</div>
+                <div className="text-[11px] opacity-90">모든 입력·수정 내역 JSON 저장</div>
+              </div>
+            </button>
+            {window.archplanAPI?.isElectron ? (
+              <button
+                onClick={() => handleLoadJson()}
+                className="flex items-center gap-3 p-4 rounded-xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition shadow-xs text-left"
+              >
+                <Upload className="w-7 h-7 shrink-0 text-blue-600" />
+                <div>
+                  <div className="font-bold text-sm">프로젝트 불러오기</div>
+                  <div className="text-[11px] text-slate-500">.archplan.json 파일 열기</div>
+                </div>
+              </button>
+            ) : (
+              <label className="flex items-center gap-3 p-4 rounded-xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition shadow-xs text-left cursor-pointer">
+                <Upload className="w-7 h-7 shrink-0 text-blue-600" />
+                <div>
+                  <div className="font-bold text-sm">프로젝트 불러오기</div>
+                  <div className="text-[11px] text-slate-500">.archplan.json 파일 선택</div>
+                </div>
+                <input type="file" accept=".json,.archplan" onChange={handleLoadJson} className="hidden" />
+              </label>
+            )}
+          </div>
+
+          {/* Printable A4 Report Preview */}
+          <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+            <div className="border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-blue-700 tracking-wider uppercase">Architectural Planning Report</div>
+                <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{project.projectName}</h1>
+                <div className="text-xs text-slate-600 mt-1">
+                  유형: <strong>{currentModel.code} {currentModel.title}</strong> · 발주처: {project.clientName || '미지정'} · 위치: {project.location || '미지정'}
+                </div>
+              </div>
+              <div className="text-right text-xs text-slate-500">
+                <div>ArchPlan Studio 기획보고서</div>
+                <div>연면적 {grossArea.toLocaleString()}㎡ (약 {(grossArea / 3.3058).toFixed(0)}평)</div>
+              </div>
+            </div>
+
+            {/* 1. Summary KPI */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">대지면적</div>
+                <div className="text-base font-bold font-mono">{project.site.siteArea.toLocaleString()} ㎡</div>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">건폐율 / 용적률 한도</div>
+                <div className="text-base font-bold font-mono">{project.site.bcrLimit}% / {project.site.farLimit}%</div>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">순면적 / 연면적</div>
+                <div className="text-base font-bold font-mono">{Math.round(netArea).toLocaleString()} / {grossArea.toLocaleString()} ㎡</div>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="text-slate-500">예상 주차대수</div>
+                <div className="text-base font-bold font-mono">{Math.ceil(grossArea / Math.max(1, project.site.parkingPerSqm))} 대</div>
+              </div>
+            </div>
+
+            {/* 2. Space Program */}
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 mb-2">1. 스페이스 프로그램</h3>
+              <table className="w-full text-xs border-collapse border border-slate-200">
+                <thead>
+                  <tr className="bg-slate-100 text-left">
+                    <th className="p-2 border border-slate-200">존</th>
+                    <th className="p-2 border border-slate-200">실명</th>
+                    <th className="p-2 border border-slate-200 text-right">수량</th>
+                    <th className="p-2 border border-slate-200 text-right">실당(㎡)</th>
+                    <th className="p-2 border border-slate-200 text-right">소계(㎡)</th>
+                    <th className="p-2 border border-slate-200">비고</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {project.rooms.map((r) => (
+                    <tr key={r.id}>
+                      <td className="p-1.5 border border-slate-200">{r.zoneLabel}</td>
+                      <td className="p-1.5 border border-slate-200 font-medium">{r.name}</td>
+                      <td className="p-1.5 border border-slate-200 text-right font-mono">{r.qty}</td>
+                      <td className="p-1.5 border border-slate-200 text-right font-mono">{r.unitArea}</td>
+                      <td className="p-1.5 border border-slate-200 text-right font-mono font-semibold">{Math.round(r.qty * r.unitArea).toLocaleString()}</td>
+                      <td className="p-1.5 border border-slate-200 text-slate-600">{r.note}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50 font-bold">
+                    <td className="p-2 border border-slate-200" colSpan={4}>순면적 합계</td>
+                    <td className="p-2 border border-slate-200 text-right font-mono">{Math.round(netArea).toLocaleString()}</td>
+                    <td className="p-2 border border-slate-200"></td>
+                  </tr>
+                  <tr>
+                    <td className="p-2 border border-slate-200" colSpan={4}>공용·코어·벽체 (×{project.grossingFactor.toFixed(2)})</td>
+                    <td className="p-2 border border-slate-200 text-right font-mono">{Math.round(coreArea).toLocaleString()}</td>
+                    <td className="p-2 border border-slate-200"></td>
+                  </tr>
+                  <tr className="bg-blue-50 font-bold text-blue-900">
+                    <td className="p-2 border border-slate-200" colSpan={4}>계획 연면적</td>
+                    <td className="p-2 border border-slate-200 text-right font-mono">{grossArea.toLocaleString()} ㎡</td>
+                    <td className="p-2 border border-slate-200"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* 3. Zoning */}
+            <div className="print-break space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">2. 조닝 계획</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 rounded border border-slate-200"><strong>수평 조닝:</strong> {project.zoning.horizontal}</div>
+                <div className="p-2.5 rounded border border-slate-200"><strong>수직 조닝:</strong> {project.zoning.vertical}</div>
+                <div className="p-2.5 rounded border border-slate-200"><strong>동선 분리:</strong> {project.zoning.circulation}</div>
+                <div className="p-2.5 rounded border border-slate-200"><strong>인접 관계:</strong> {project.zoning.adjacency}</div>
+              </div>
+              <MermaidBox code={project.zoning.mermaid} />
+            </div>
+
+            {/* 4. Concept */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">3. 컨셉 및 디자인 요소</h3>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div><strong>문제 정의:</strong> {project.concept.problemStatement || '-'}</div>
+                <div><strong>컨셉 문장 ({project.concept.primaryConceptType}):</strong> <span className="font-bold text-blue-800">{project.concept.conceptStatement || '-'}</span></div>
+                <div><strong>건축 어휘:</strong> {project.concept.chingKeywords || '-'}</div>
+              </div>
+              {project.concept.elements.length > 0 && (
+                <table className="w-full text-xs border-collapse border border-slate-200">
+                  <thead>
+                    <tr className="bg-slate-100 text-left">
+                      <th className="p-1.5 border border-slate-200">코드</th>
+                      <th className="p-1.5 border border-slate-200">분류</th>
+                      <th className="p-1.5 border border-slate-200">원칙</th>
+                      <th className="p-1.5 border border-slate-200">디자인 요소</th>
+                      <th className="p-1.5 border border-slate-200">사양</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {project.concept.elements.map((e) => (
+                      <tr key={e.id}>
+                        <td className="p-1.5 border border-slate-200 font-mono font-bold">{e.code}</td>
+                        <td className="p-1.5 border border-slate-200">{e.category}</td>
+                        <td className="p-1.5 border border-slate-200">{e.principleCode}</td>
+                        <td className="p-1.5 border border-slate-200 font-medium">{e.element}</td>
+                        <td className="p-1.5 border border-slate-200 text-slate-600">{e.spec}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'mindmap' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-100">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={mmQuery}
+                  onChange={(e) => setMmQuery(e.target.value)}
+                  placeholder="전체 10개 가지 검색 (예: 수장고, HOAI, 데이터센터, 그로싱)"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200"
+                />
+              </div>
+              <button onClick={() => setLevel(1)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50">1단계</button>
+              <button onClick={() => setLevel(2)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50">2단계</button>
+              <button onClick={() => setLevel(99)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50">전체</button>
+            </div>
+            <div className="max-h-[620px] overflow-auto pr-2">
+              {renderTreeNode(mindmapData, 'root', 0, 0, [mindmapData.t])}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs h-fit sticky top-4 space-y-3">
+            <div className="text-[11px] text-slate-500">{selectedNode.path.join(' › ')}</div>
+            <h3 className="text-base font-bold text-slate-900">{selectedNode.node.t}</h3>
+            {selectedNode.node.d ? (
+              <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4 leading-relaxed">
+                {(Array.isArray(selectedNode.node.d) ? selectedNode.node.d : [selectedNode.node.d]).map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-400">하위 항목을 펼쳐 세부 내용을 확인하세요.</p>
+            )}
+            {(selectedNode.node.c || []).length > 0 && (
+              <div className="pt-2 border-t border-slate-100">
+                <div className="text-[11px] font-semibold text-slate-500 mb-2">
+                  하위 항목 ({selectedNode.node.c!.length}개)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedNode.node.c!.map((ch, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setExpanded((prev) => ({ ...prev, [selectedNode.id]: true }));
+                        setSelectedNode({
+                          id: `${selectedNode.id}.${idx}`,
+                          node: ch,
+                          depth: selectedNode.depth + 1,
+                          branchIdx: selectedNode.depth === 0 ? idx : selectedNode.branchIdx,
+                          path: [...selectedNode.path, ch.t],
+                        });
+                      }}
+                      className="text-xs px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300"
+                    >
+                      {ch.t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,189 @@
+export type AppMode = 'study' | 'practice';
+export type ModuleId = 'process' | 'taxonomy' | 'program' | 'zoning' | 'concept' | 'export';
+export type ZoneCode = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
+
+export interface SubTypeItem {
+  name: string;
+  law: string;
+  coreSpace: string;
+  planningPoint: string;
+}
+
+export interface MidTypeItem {
+  code: string;
+  name: string;
+  subs: SubTypeItem[];
+}
+
+export interface MajorTypeItem {
+  code: string;
+  name: string;
+  mids: MidTypeItem[];
+}
+
+export interface ReverseMapItem {
+  facilityGroup: string;
+  legalUse: string;
+  typeCodes: string;
+}
+
+export interface SameTypeDiffLawItem {
+  buildingType: string;
+  criterion: string;
+  result: string;
+}
+
+export interface AreaThresholdItem {
+  buildingType: string;
+  neighborhoodUse: string;
+  criterion: string;
+  limitSqm: number | null;
+  exceededUse: string;
+}
+
+export interface ConceptLinkItem {
+  majorGroup: string;
+  recommendedConcepts: string;
+}
+
+export interface TaxonomyData {
+  counts: { majors: number; mids: number; subs: number };
+  majors: MajorTypeItem[];
+  reverseMap: ReverseMapItem[];
+  sameTypeDiffLaw: SameTypeDiffLawItem[];
+  areaThresholds: AreaThresholdItem[];
+  conceptLinks: ConceptLinkItem[];
+}
+
+export interface RoomItem {
+  id: string;
+  zone: ZoneCode;
+  zoneLabel: string;
+  name: string;
+  qty: number;
+  unitArea: number;
+  note: string;
+}
+
+export interface RawRoomItem {
+  zone: string;
+  zoneLabel: string;
+  name: string;
+  qty: number;
+  unitArea: number;
+  subtotal: number;
+  note: string;
+}
+
+export interface ZoningInfo {
+  horizontal: string;
+  vertical: string;
+  circulation: string;
+  adjacency: string;
+  mermaid: string;
+}
+
+export interface VariantItem {
+  sub: string;
+  programChange: string;
+  zoningChange: string;
+}
+
+export interface ProgramModel {
+  code: string;
+  majorCode: string;
+  title: string;
+  baseModel: string;
+  applicableSubs: string;
+  rooms: RawRoomItem[];
+  netArea: number;
+  grossingFactor: number;
+  grossingArea: number;
+  grossArea: number;
+  externalNote: string;
+  externalArea: number;
+  zoning: ZoningInfo;
+  variants: VariantItem[];
+}
+
+export interface ProgramsData {
+  count: number;
+  grossingRanges: { major: string; representative: string; factorRange: string; efficiency: string; note: string }[];
+  unitStandards: { category: string; unit: string; note: string }[];
+  models: ProgramModel[];
+}
+
+export interface MindmapNode {
+  t: string;
+  d?: string | string[];
+  c?: MindmapNode[];
+}
+
+export interface ProcessData {
+  research: MindmapNode;
+  master30: MindmapNode;
+  conceptDef: MindmapNode;
+  concept7: MindmapNode;
+  conceptTypes6: MindmapNode;
+  hierarchy7: MindmapNode;
+  designDerivation6: MindmapNode;
+}
+
+export interface SiteParams {
+  siteArea: number;
+  bcrLimit: number; // 건폐율 %
+  farLimit: number; // 용적률 %
+  floorsAbove: number;
+  parkingPerSqm: number; // 1대당 연면적 기준 (예: 150㎡당 1대)
+}
+
+export interface DesignPrinciple {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+}
+
+export interface DesignElementRow {
+  id: string;
+  code: string;
+  category: '대지' | '매스' | '외피' | '공간' | '세부';
+  principleCode: string;
+  element: string;
+  spec: string;
+}
+
+export interface ConceptWorksheet {
+  projectIssues: string;
+  problemStatement: string;
+  conceptStatement: string;
+  primaryConceptType: string;
+  chingKeywords: string;
+  principles: DesignPrinciple[];
+  elements: DesignElementRow[];
+}
+
+export interface ProjectState {
+  projectName: string;
+  clientName: string;
+  location: string;
+  selectedModelCode: string;
+  site: SiteParams;
+  rooms: RoomItem[];
+  grossingFactor: number;
+  zoning: ZoningInfo;
+  concept: ConceptWorksheet;
+  stepChecks: Record<string, boolean>;
+  stepMemos: Record<string, string>;
+}
+
+declare global {
+  interface Window {
+    archplanAPI?: {
+      isElectron: boolean;
+      exportPDF: (defaultFilename: string) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean; error?: string }>;
+      saveProject: (filename: string, content: string) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>;
+      openProject: () => Promise<{ ok: boolean; filePath?: string; content?: string; canceled?: boolean }>;
+    };
+  }
+}
