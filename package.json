@@ -1,8 +1,8 @@
 {
   "name": "archplan-studio",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "author": "ArchPlan Studio",
-  "description": "건축계획 스터디 및 설계 실무 통합 프로그램 (ArchPlan Studio)",
+  "description": "맞춤형 건축계획 · 대화형 로컬 AGI 디자인 보드 · CAD/3D (ArchPlan AGI Studio)",
   "main": "electron/main.cjs",
   "homepage": "./",
   "scripts": {

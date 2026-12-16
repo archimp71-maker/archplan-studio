@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ReferenceFileItem } from '../types';
+import conceptCollectionJson from '../data/conceptCollection.json';
 
 interface Props {
   folderPath: string;
@@ -225,6 +226,54 @@ export const ReferenceModule: React.FC<Props> = ({
           {statusMsg}
         </div>
       )}
+
+      {/* Bundled Concept Data Collection Boards (100% Offline Built-in) */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-blue-600" />
+              내장 건축 디자인 컨셉 레퍼런스 보드 (오프라인 즉시 사용 · 수집 인덱스 {conceptCollectionJson.totalCollected}건)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Architectural Design Concept Data Collection 수집 보드를 클릭해 개념 스케치·디자인 보드로 바로 적용할 수 있습니다.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {conceptCollectionJson.bundledBoards.map((b) => (
+            <div
+              key={b.id}
+              className="group rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col"
+            >
+              <div className="aspect-[4/3] bg-slate-200 overflow-hidden relative">
+                <img
+                  src={b.file}
+                  alt={b.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                />
+                <span className="absolute top-1.5 left-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900/75 text-white">
+                  {b.stage}
+                </span>
+              </div>
+              <div className="p-2 flex-1 flex flex-col justify-between gap-1.5">
+                <div className="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-snug">
+                  {b.title}
+                </div>
+                <button
+                  onClick={() => {
+                    onSendImageToSketch(b.file);
+                    setStatusMsg(`'${b.title}' 보드를 개념 스케치 레퍼런스로 적용했습니다.`);
+                  }}
+                  className="w-full py-1 px-2 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition flex items-center justify-center gap-1"
+                >
+                  <Send className="w-3 h-3" /> 컨셉 스케치 적용
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Curated Web Search Launcher */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2.5">

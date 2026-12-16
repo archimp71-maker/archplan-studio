@@ -1,0 +1,361 @@
+{
+  "bundledBoards": [
+    {
+      "id": "01_B_Studio_SiteAnalysis_Isometric",
+      "stage": "01_대지분석",
+      "media": "일러스트",
+      "title": "아이소메트릭 대지·일조·바람·동선 분석 보드",
+      "file": "./refs/01_B_Studio_SiteAnalysis_Isometric.jpg"
+    },
+    {
+      "id": "02_A_Studio_Parti_Zoning_Sketch",
+      "stage": "02_컨셉·조닝",
+      "media": "스케치",
+      "title": "파르티 · 공/사 위계 · 중정 단면 손스케치",
+      "file": "./refs/02_A_Studio_Parti_Zoning_Sketch.jpg"
+    },
+    {
+      "id": "03_B_Studio_Program_Exploded_Axon",
+      "stage": "03_스페이스프로그램",
+      "media": "일러스트",
+      "title": "층별 6존 분해 액소노메트릭 프로그램 보드",
+      "file": "./refs/03_B_Studio_Program_Exploded_Axon.jpg"
+    },
+    {
+      "id": "05_E_Studio_Massing_6Steps",
+      "stage": "05_매스스터디",
+      "media": "3D·모형",
+      "title": "대지압출→일조절삭→중정→테라스 6단계 매스 발전",
+      "file": "./refs/05_E_Studio_Massing_6Steps.jpg"
+    },
+    {
+      "id": "06_D_Studio_FloorPlan_Photoshop",
+      "stage": "06_평면",
+      "media": "포토샵",
+      "title": "중정형 도서관 포토샵 프레젠테이션 평면",
+      "file": "./refs/06_D_Studio_FloorPlan_Photoshop.jpg"
+    },
+    {
+      "id": "07_D_Studio_SectionElevation_Collage",
+      "stage": "07_입면·단면",
+      "media": "포토샵",
+      "title": "포스트디지털 콘크리트·목재 단면투시·입면 콜라주",
+      "file": "./refs/07_D_Studio_SectionElevation_Collage.jpg"
+    }
+  ],
+  "totalCollected": 52,
+  "catalog": [
+    {
+      "stage": "04_조닝_동선_ZoningCirculation",
+      "media": "A_스케치_Sketch",
+      "name": "04_A_Studio_Zoning_Circulation_Sketch.jpg",
+      "relPath": "04_조닝_동선_ZoningCirculation/A_스케치_Sketch/04_A_Studio_Zoning_Circulation_Sketch.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "A_스케치_Sketch",
+      "name": "08_A_Cathedral_of_St._John_the_Divine__New_York__New_York._Perspective_LCCN20.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/A_스케치_Sketch/08_A_Cathedral_of_St._John_the_Divine__New_York__New_York._Perspective_LCCN20.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "A_스케치_Sketch",
+      "name": "08_A_Design_for_Corner_of_Painting_Ceiling_with_architectural_perspective._ME.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/A_스케치_Sketch/08_A_Design_for_Corner_of_Painting_Ceiling_with_architectural_perspective._ME.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "A_스케치_Sketch",
+      "name": "08_A_Design_for_Corner_of_Painting_Ceiling_with_architectural_perspective.__I.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/A_스케치_Sketch/08_A_Design_for_Corner_of_Painting_Ceiling_with_architectural_perspective.__I.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "A_스케치_Sketch",
+      "name": "08_A_Design_for_a_Painted_Wall_Decoration-_Architectural_Perspective_Seen_Thr.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/A_스케치_Sketch/08_A_Design_for_a_Painted_Wall_Decoration-_Architectural_Perspective_Seen_Thr.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "A_스케치_Sketch",
+      "name": "08_A_Design_for_a_Suburban_Villa__Perspective__MET_DP805747.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/A_스케치_Sketch/08_A_Design_for_a_Suburban_Villa__Perspective__MET_DP805747.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "08_E_Hindu_Bride__Ahmedabad__Gujarat.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/E_3D_모형_렌더_3DModel/08_E_Hindu_Bride__Ahmedabad__Gujarat.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "08_E_Nepali_hindu_bride.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/E_3D_모형_렌더_3DModel/08_E_Nepali_hindu_bride.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "08_E_Portrait_Nepalese_hindu_priest_in_Kathmandu-070A2930.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/E_3D_모형_렌더_3DModel/08_E_Portrait_Nepalese_hindu_priest_in_Kathmandu-070A2930.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "08_E_Sindhi_Cap-Bottom_front_view.jpg",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/E_3D_모형_렌더_3DModel/08_E_Sindhi_Cap-Bottom_front_view.jpg"
+    },
+    {
+      "stage": "08_투시도_외부공간_PerspectiveLandscape",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "08_E_Sindhi_Culture5.png",
+      "relPath": "08_투시도_외부공간_PerspectiveLandscape/E_3D_모형_렌더_3DModel/08_E_Sindhi_Culture5.png"
+    },
+    {
+      "stage": "03_스페이스프로그램_SpaceProgram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "03_B_Studio_Program_Exploded_Axon.jpg",
+      "relPath": "03_스페이스프로그램_SpaceProgram/B_일러스트_다이어그램_Illustrator/03_B_Studio_Program_Exploded_Axon.jpg"
+    },
+    {
+      "stage": "99_템플릿_소스_Assets",
+      "media": "Color_Palettes",
+      "name": "ArchPlan_Color_Palettes.txt",
+      "relPath": "99_템플릿_소스_Assets/Color_Palettes/ArchPlan_Color_Palettes.txt"
+    },
+    {
+      "stage": "99_템플릿_소스_Assets",
+      "media": "CAD_Blocks_DWG",
+      "name": "ArchPlan_Standard_Blocks_Meters.dxf",
+      "relPath": "99_템플릿_소스_Assets/CAD_Blocks_DWG/ArchPlan_Standard_Blocks_Meters.dxf"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "06_B_First_floor_plan__residence_for_Charles_Millard_Pratt__GGUSC-Pratt-206_.jpg",
+      "relPath": "06_평면_Plan/B_일러스트_다이어그램_Illustrator/06_B_First_floor_plan__residence_for_Charles_Millard_Pratt__GGUSC-Pratt-206_.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "06_B_Second_floor_plan__residence_for_Charles_Millard_Pratt__GGUSC-Pratt-207_.jpg",
+      "relPath": "06_평면_Plan/B_일러스트_다이어그램_Illustrator/06_B_Second_floor_plan__residence_for_Charles_Millard_Pratt__GGUSC-Pratt-207_.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "D_포토샵_콜라주_Photoshop",
+      "name": "06_D_Studio_FloorPlan_Photoshop.jpg",
+      "relPath": "06_평면_Plan/D_포토샵_콜라주_Photoshop/06_D_Studio_FloorPlan_Photoshop.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "C_캐드_도면_CAD",
+      "name": "06_C_Bungalow_drawing_--_Floor_Plan_MET_DP804276.jpg",
+      "relPath": "06_평면_Plan/C_캐드_도면_CAD/06_C_Bungalow_drawing_--_Floor_Plan_MET_DP804276.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "C_캐드_도면_CAD",
+      "name": "06_C_Drawing__Plan__J.P_Morgan_Library_Museum__New_York__ca._1900__CH_1857013.jpg",
+      "relPath": "06_평면_Plan/C_캐드_도면_CAD/06_C_Drawing__Plan__J.P_Morgan_Library_Museum__New_York__ca._1900__CH_1857013.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "C_캐드_도면_CAD",
+      "name": "06_C_Drawing__Sketch_plan_for_proposed_Morgan_Library_Museum__ca._1900__CH_18.jpg",
+      "relPath": "06_평면_Plan/C_캐드_도면_CAD/06_C_Drawing__Sketch_plan_for_proposed_Morgan_Library_Museum__ca._1900__CH_18.jpg"
+    },
+    {
+      "stage": "06_평면_Plan",
+      "media": "C_캐드_도면_CAD",
+      "name": "06_C_John_N._A._Griswold_house__now_Newport_Art_Museum___Newport__Rhode_Islan.jpg",
+      "relPath": "06_평면_Plan/C_캐드_도면_CAD/06_C_John_N._A._Griswold_house__now_Newport_Art_Museum___Newport__Rhode_Islan.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_81_-_Laure_Delvolv__-_Luce_Boyals_1930_-_Crayon_sur_papier_-_Mus_e_du_Pa.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_81_-_Laure_Delvolv__-_Luce_Boyals_1930_-_Crayon_sur_papier_-_Mus_e_du_Pa.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_ABEL_S_SKETCH__ELAINE_FEINSTEIN_.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_ABEL_S_SKETCH__ELAINE_FEINSTEIN_.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_Artist_s_Sketch_of_Charles_and_Nancy_Drain.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_Artist_s_Sketch_of_Charles_and_Nancy_Drain.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_Biro_sketch_of_Greta_Thunberg_by_L_Maule_01.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_Biro_sketch_of_Greta_Thunberg_by_L_Maule_01.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_Color_sketch_pens.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_Color_sketch_pens.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "A_스케치_Sketch",
+      "name": "02_A_Studio_Parti_Zoning_Sketch.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/A_스케치_Sketch/02_A_Studio_Parti_Zoning_Sketch.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "02_B_AIIM_ECM_SLO_Scheme.png",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/B_일러스트_다이어그램_Illustrator/02_B_AIIM_ECM_SLO_Scheme.png"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "02_B_ArchPlan_마인드맵_전체.pdf",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/B_일러스트_다이어그램_Illustrator/02_B_ArchPlan_마인드맵_전체.pdf"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "02_B_BMDFM_concept.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/B_일러스트_다이어그램_Illustrator/02_B_BMDFM_concept.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "02_B_CADM_Architecture_Concepts_Model.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/B_일러스트_다이어그램_Illustrator/02_B_CADM_Architecture_Concepts_Model.jpg"
+    },
+    {
+      "stage": "02_컨셉_다이어그램_ConceptDiagram",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "02_B_Concept_WS.jpg",
+      "relPath": "02_컨셉_다이어그램_ConceptDiagram/B_일러스트_다이어그램_Illustrator/02_B_Concept_WS.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_Archaeological_geography_of_Vale_Royal_Abbey__Cheshire.png",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_Archaeological_geography_of_Vale_Royal_Abbey__Cheshire.png"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_Blueprint_diagrams_of_coaling_docktrestle__DL_W_Railroad_yard__Scranton_.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_Blueprint_diagrams_of_coaling_docktrestle__DL_W_Railroad_yard__Scranton_.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_DOE_EA_Capital_Planning_and_Investment_Control.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_DOE_EA_Capital_Planning_and_Investment_Control.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_DOE_Information_Architecture_Program_Phases.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_DOE_Information_Architecture_Program_Phases.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_DOE_s_Conceptual_Target_Enterprise_Architecture_Vision.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_DOE_s_Conceptual_Target_Enterprise_Architecture_Vision.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "B_일러스트_다이어그램_Illustrator",
+      "name": "01_B_Studio_SiteAnalysis_Isometric.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/B_일러스트_다이어그램_Illustrator/01_B_Studio_SiteAnalysis_Isometric.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "C_캐드_도면_CAD",
+      "name": "01_C_CHARLEROI_BOUWMEESTER_MASTERPLAN_SAMBRE-OUEST_PLAN_2019.jpg",
+      "relPath": "01_대지분석_SiteAnalysis/C_캐드_도면_CAD/01_C_CHARLEROI_BOUWMEESTER_MASTERPLAN_SAMBRE-OUEST_PLAN_2019.jpg"
+    },
+    {
+      "stage": "01_대지분석_SiteAnalysis",
+      "media": "C_캐드_도면_CAD",
+      "name": "01_C_University_of_Miami__Old_Administration_Building__1300_Campo_Santo_Drive.png",
+      "relPath": "01_대지분석_SiteAnalysis/C_캐드_도면_CAD/01_C_University_of_Miami__Old_Administration_Building__1300_Campo_Santo_Drive.png"
+    },
+    {
+      "stage": "07_입면_단면_ElevationSection",
+      "media": "A_스케치_Sketch",
+      "name": "07_A_Architectural_drawing_-_a_textbook_that_combines_the_parctical_instructi.jpg",
+      "relPath": "07_입면_단면_ElevationSection/A_스케치_Sketch/07_A_Architectural_drawing_-_a_textbook_that_combines_the_parctical_instructi.jpg"
+    },
+    {
+      "stage": "07_입면_단면_ElevationSection",
+      "media": "A_스케치_Sketch",
+      "name": "07_A_Drawing__Sketch__for_an_office_building__possibly_Villa_Albani___ca._172.jpg",
+      "relPath": "07_입면_단면_ElevationSection/A_스케치_Sketch/07_A_Drawing__Sketch__for_an_office_building__possibly_Villa_Albani___ca._172.jpg"
+    },
+    {
+      "stage": "07_입면_단면_ElevationSection",
+      "media": "A_스케치_Sketch",
+      "name": "07_A_Henry_Swinburne_-_Architectural_Sketches_of_Sections_in_Alhambra_of_Gran.jpg",
+      "relPath": "07_입면_단면_ElevationSection/A_스케치_Sketch/07_A_Henry_Swinburne_-_Architectural_Sketches_of_Sections_in_Alhambra_of_Gran.jpg"
+    },
+    {
+      "stage": "07_입면_단면_ElevationSection",
+      "media": "D_포토샵_콜라주_Photoshop",
+      "name": "07_D_Studio_SectionElevation_Collage.jpg",
+      "relPath": "07_입면_단면_ElevationSection/D_포토샵_콜라주_Photoshop/07_D_Studio_SectionElevation_Collage.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "A_스케치_Sketch",
+      "name": "05_A_Meeting_house__Hollis_Street__Boston__Mass._._Plan_and_perspective_LCCN9.jpg",
+      "relPath": "05_매스스터디_MassingStudy/A_스케치_Sketch/05_A_Meeting_house__Hollis_Street__Boston__Mass._._Plan_and_perspective_LCCN9.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_A_section_of_an_architectural_model_on_Durham.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_A_section_of_an_architectural_model_on_Durham.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_An_architectural_model_of_the_British_Library.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_An_architectural_model_of_the_British_Library.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_Architectural_Model_of_Kalyan_Minaret_and_Po-i-Kalyan_Complex_in_Bukhara.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_Architectural_Model_of_Kalyan_Minaret_and_Po-i-Kalyan_Complex_in_Bukhara.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_Architectural_Model_of_Majestic_Residence_Signature_Villa.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_Architectural_Model_of_Majestic_Residence_Signature_Villa.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_Architecture_Site_Masterplan_Miniature_Scale_Model.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_Architecture_Site_Masterplan_Miniature_Scale_Model.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_Budapest_scale_model_01.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_Budapest_scale_model_01.jpg"
+    },
+    {
+      "stage": "05_매스스터디_MassingStudy",
+      "media": "E_3D_모형_렌더_3DModel",
+      "name": "05_E_Studio_Massing_6Steps.jpg",
+      "relPath": "05_매스스터디_MassingStudy/E_3D_모형_렌더_3DModel/05_E_Studio_Massing_6Steps.jpg"
+    }
+  ]
+}

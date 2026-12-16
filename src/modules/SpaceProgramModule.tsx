@@ -268,7 +268,7 @@ export const SpaceProgramModule: React.FC<Props> = ({
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <Calculator className="w-5 h-5 text-blue-600" />
-              3. 스페이스 프로그램 {mode === 'practice' ? '실시간 계산기 (법규 · 인원기준 연동)' : '표준 모델 (51종)'}
+              스페이스 프로그램 {mode === 'practice' ? '실시간 계산기 (법규 · 인원기준 연동)' : '표준 모델 (51종)'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{model.baseModel}</p>
           </div>

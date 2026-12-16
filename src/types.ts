@@ -261,18 +261,96 @@ export interface ReferenceFileItem {
   isImage: boolean;
 }
 
+export type StudioStepId = 'input' | 'plan' | 'design' | 'output';
+
+export interface BriefRoomSpec {
+  name: string;
+  area: number;
+  qty: number;
+  zone: ZoneCode;
+}
+
+export interface BriefAnalysis {
+  sourceName: string;
+  rawText: string;
+  inferredModelCode: string;
+  targetGrossArea: number | null;
+  targetSiteArea: number | null;
+  targetFloors: number | null;
+  maxBcrOverride: number | null;
+  certifications: string[];
+  keyGuidelines: string[];
+  penalties: string[];
+  requestedRooms: BriefRoomSpec[];
+  conflicts: string[];
+}
+
+export interface RagDocument {
+  id: string;
+  name: string;
+  kind: 'ordinance' | 'brief' | 'registry' | 'land_plan';
+  text: string;
+  addedAt: string;
+}
+
+export interface DesignAlternative {
+  id: string;
+  name: string;
+  createdAt: string;
+  note: string;
+  floorsAbove: number;
+  massing: MassingSettings;
+  layoutType: 'double_loaded' | 'single_loaded' | 'central_core';
+  bcrPct: number;
+  farPct: number;
+  grossArea: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  actionsApplied?: string[];
+  citations?: string[];
+  timestamp: string;
+}
+
+export interface JibunLookupResult {
+  ok: boolean;
+  address: string;
+  lat: number | null;
+  lon: number | null;
+  zoningName: string;
+  parcelMeters: Point2D[];
+  nearby: { roads: string[]; parks: string[]; schools: string[]; transit: [] | string[] };
+  source: string;
+  error?: string;
+}
+
 export interface ProjectState {
   projectName: string;
   clientName: string;
   location: string;
   selectedModelCode: string;
   site: SiteParams;
+  vworldKey?: string;
+  jibunMeta?: { lat: number | null; lon: number | null; source: string; zoningName?: string };
+  brief?: BriefAnalysis;
+  envInputs?: Record<string, string>;
+  extraEnvIds?: string[];
+  ragDocs?: RagDocument[];
+  selectedConceptRefIds?: string[];
+  planLayoutType?: 'double_loaded' | 'single_loaded' | 'central_core';
+  corridorWidth?: number;
+  alternatives?: DesignAlternative[];
+  chatHistory?: ChatMessage[];
   registry?: RegistryAnalysis;
   cadastral?: CadastralData;
   massing?: MassingSettings;
   llmConfig?: LocalLLMConfig;
   referenceFolderPath?: string;
   rooms: RoomItem[];
+  programSourceNote?: string;
   grossingFactor: number;
   zoning: ZoningInfo;
   concept: ConceptWorksheet;
@@ -294,6 +372,7 @@ declare global {
       refImportFiles?: (baseDir: string, stage: string, media: string) => Promise<{ ok: boolean; copied?: number; targetDir?: string; canceled?: boolean; error?: string }>;
       openPath?: (targetPath: string) => Promise<{ ok: boolean; error?: string }>;
       openExternal?: (url: string) => Promise<{ ok: boolean }>;
+      lookupJibun?: (address: string, vworldKey?: string) => Promise<JibunLookupResult>;
     };
   }
 }

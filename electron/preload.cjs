@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld('archplanAPI', {
   refImportFiles: (baseDir, stage, media) => ipcRenderer.invoke('ref-import-files', { baseDir, stage, media }),
   openPath: (targetPath) => ipcRenderer.invoke('open-path', targetPath),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  lookupJibun: (address, vworldKey) => ipcRenderer.invoke('lookup-jibun', { address, vworldKey }),
 });

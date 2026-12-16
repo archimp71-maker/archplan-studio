@@ -16,6 +16,10 @@ interface Props {
   site: SiteParams;
   massing: MassingSettings;
   rooms: RoomItem[];
+  layoutType?: PlanLayoutType;
+  onChangeLayoutType?: (v: PlanLayoutType) => void;
+  corridorWidth?: number;
+  onChangeCorridorWidth?: (v: number) => void;
 }
 
 const ZONE_FILL_LIGHT: Record<ZoneCode, string> = {
@@ -50,9 +54,23 @@ export const SchematicPlanPanel: React.FC<Props> = ({
   site,
   massing,
   rooms,
+  layoutType: propLayout,
+  onChangeLayoutType,
+  corridorWidth: propCorridor,
+  onChangeCorridorWidth,
 }) => {
-  const [layoutType, setLayoutType] = useState<PlanLayoutType>('double_loaded');
-  const [corridorWidth, setCorridorWidth] = useState<number>(2.4);
+  const [localLayout, setLocalLayout] = useState<PlanLayoutType>('double_loaded');
+  const [localCorridor, setLocalCorridor] = useState<number>(2.4);
+  const layoutType = propLayout ?? localLayout;
+  const setLayoutType = (v: PlanLayoutType) => {
+    setLocalLayout(v);
+    onChangeLayoutType?.(v);
+  };
+  const corridorWidth = propCorridor ?? localCorridor;
+  const setCorridorWidth = (v: number) => {
+    setLocalCorridor(v);
+    onChangeCorridorWidth?.(v);
+  };
   const [dxfArrange, setDxfArrange] = useState<DxfArrangeMode>('side_by_side');
   const [selectedFloor, setSelectedFloor] = useState<number>(1);
   const [cadDark, setCadDark] = useState<boolean>(true);

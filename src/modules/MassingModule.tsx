@@ -26,6 +26,8 @@ import { applySetbackToParcel, computePolygonArea, createRectParcel } from '../u
 import { runLocalLlm } from '../utils/localLlm';
 import { SchematicPlanPanel } from '../components/SchematicPlanPanel';
 
+import { PlanLayoutType } from '../utils/schematicPlan';
+
 interface Props {
   projectName: string;
   currentModel: ProgramModel;
@@ -36,6 +38,11 @@ interface Props {
   concept: ConceptWorksheet;
   llmConfig: LocalLLMConfig;
   onChangeMassing: (m: MassingSettings) => void;
+  forcedViewTab?: 'plan' | '3d';
+  planLayoutType?: PlanLayoutType;
+  onChangePlanLayoutType?: (v: PlanLayoutType) => void;
+  corridorWidth?: number;
+  onChangeCorridorWidth?: (v: number) => void;
 }
 
 function buildObjFromFloors(
@@ -77,8 +84,15 @@ export const MassingModule: React.FC<Props> = ({
   concept,
   llmConfig,
   onChangeMassing,
+  forcedViewTab,
+  planLayoutType,
+  onChangePlanLayoutType,
+  corridorWidth,
+  onChangeCorridorWidth,
 }) => {
-  const [viewTab, setViewTab] = useState<'plan' | '3d'>('plan');
+  const [localViewTab, setLocalViewTab] = useState<'plan' | '3d'>(forcedViewTab || '3d');
+  const viewTab = forcedViewTab || localViewTab;
+  const setViewTab = setLocalViewTab;
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sketchCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -390,27 +404,29 @@ export const MassingModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Box className="w-5 h-5 text-blue-600" />
-            6. 지적도 단선 계획평면 (CAD) · 3D 법규 매스 · 스케치
+            지적도 단선 계획평면 (CAD) · 3D 법규 매스 · 스케치
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             지적도 위 단선 평면 자동 구획(.DXF) · 이격/일조권 3D 매스(.OBJ) · 컨셉 스케치 디자인 발전
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-            <button
-              onClick={() => setViewTab('plan')}
-              className={`px-3 py-1.5 rounded-md transition ${viewTab === 'plan' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
-            >
-              단선 계획평면 (CAD DXF)
-            </button>
-            <button
-              onClick={() => setViewTab('3d')}
-              className={`px-3 py-1.5 rounded-md transition ${viewTab === '3d' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
-            >
-              3D 법규 매스 · 스케치
-            </button>
-          </div>
+          {!forcedViewTab && (
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+              <button
+                onClick={() => setViewTab('plan')}
+                className={`px-3 py-1.5 rounded-md transition ${viewTab === 'plan' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+              >
+                단선 계획평면 (CAD DXF)
+              </button>
+              <button
+                onClick={() => setViewTab('3d')}
+                className={`px-3 py-1.5 rounded-md transition ${viewTab === '3d' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+              >
+                3D 법규 매스 · 스케치
+              </button>
+            </div>
+          )}
           {viewTab === '3d' && (
             <>
               <button
@@ -437,6 +453,10 @@ export const MassingModule: React.FC<Props> = ({
           site={site}
           massing={massing}
           rooms={rooms}
+          layoutType={planLayoutType}
+          onChangeLayoutType={onChangePlanLayoutType}
+          corridorWidth={corridorWidth}
+          onChangeCorridorWidth={onChangeCorridorWidth}
         />
       ) : (
         <>

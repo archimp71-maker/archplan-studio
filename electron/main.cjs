@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan Studio — 건축계획 스터디 · 설계 실무',
+    title: 'ArchPlan AGI Studio v3.0 — 맞춤형 건축계획 · 대화형 디자인 보드',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -388,4 +388,140 @@ ipcMain.handle('open-external', async (_event, url) => {
   await shell.openExternal(url);
   return { ok: true };
 });
+
+// ======================== JIBUN AUTO-LOOKUP IPC (v3.0.0) ========================
+function wgs84RingToMeters(ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return [];
+  const lons = ring.map((c) => Number(c[0]));
+  const lats = ring.map((c) => Number(c[1]));
+  const cLon = lons.reduce((a, b) => a + b, 0) / lons.length;
+  const cLat = lats.reduce((a, b) => a + b, 0) / lats.length;
+  const mPerLat = 111320;
+  const mPerLon = 111320 * Math.cos((cLat * Math.PI) / 180);
+  // Drop duplicate closing point if present; invert Y so -Y is North (matching app convention)
+  const pts = ring.map((c) => ({
+    x: Math.round((Number(c[0]) - cLon) * mPerLon * 100) / 100,
+    y: Math.round(-(Number(c[1]) - cLat) * mPerLat * 100) / 100,
+  }));
+  if (pts.length > 3) {
+    const first = pts[0], last = pts[pts.length - 1];
+    if (Math.hypot(first.x - last.x, first.y - last.y) < 0.05) pts.pop();
+  }
+  return pts;
+}
+
+ipcMain.handle('lookup-jibun', async (_event, { address, vworldKey }) => {
+  const result = {
+    ok: false,
+    address,
+    lat: null,
+    lon: null,
+    zoningName: '',
+    parcelMeters: [],
+    nearby: { roads: [], parks: [], schools: [], transit: [] },
+    source: '',
+    error: '',
+  };
+
+  try {
+    // 1. Try VWorld API first if user provided a free VWorld key
+    if (vworldKey && vworldKey.trim().length > 8) {
+      const key = encodeURIComponent(vworldKey.trim());
+      const q = encodeURIComponent(address);
+      const geoUrl = `https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&address=${q}&refine=true&simple=false&format=json&type=parcel&key=${key}`;
+      const gRes = await fetch(geoUrl);
+      const gJson = await gRes.json();
+      const pt = gJson?.response?.result?.point;
+      if (pt?.x && pt?.y) {
+        result.lon = Number(pt.x);
+        result.lat = Number(pt.y);
+        result.source = 'VWorld API';
+
+        // Continuous cadastral parcel polygon (LP_PA_CBND_BUBUN)
+        const pUrl = `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${key}&geomFilter=POINT(${result.lon} ${result.lat})&crs=EPSG:4326&format=json&geometry=true`;
+        const pRes = await fetch(pUrl);
+        const pJson = await pRes.json();
+        const feat = pJson?.response?.result?.featureCollection?.features?.[0];
+        const coords = feat?.geometry?.coordinates;
+        if (coords) {
+          const ring = feat.geometry.type === 'MultiPolygon' ? coords[0][0] : coords[0];
+          result.parcelMeters = wgs84RingToMeters(ring);
+        }
+
+        // Urban zoning district (LT_C_UQ111)
+        const zUrl = `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${key}&geomFilter=POINT(${result.lon} ${result.lat})&crs=EPSG:4326&format=json&geometry=false`;
+        const zRes = await fetch(zUrl);
+        const zJson = await zRes.json();
+        const zFeat = zJson?.response?.result?.featureCollection?.features?.[0];
+        if (zFeat?.properties?.uname) {
+          result.zoningName = String(zFeat.properties.uname);
+        }
+        result.ok = true;
+      }
+    }
+
+    // 2. Free fallback: OpenStreetMap Nominatim Geocoding (no API key needed)
+    if (!result.lat || !result.lon) {
+      const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=${encodeURIComponent(address)}`;
+      const nRes = await fetch(nomUrl, {
+        headers: { 'User-Agent': 'ArchPlanStudio/3.0 (desktop architectural planner)' },
+      });
+      if (nRes.ok) {
+        const arr = await nRes.json();
+        if (arr && arr[0]) {
+          result.lat = Number(arr[0].lat);
+          result.lon = Number(arr[0].lon);
+          result.source = result.source || 'OpenStreetMap';
+          result.ok = true;
+        }
+      }
+    }
+
+    // 3. Query surrounding real context within 300m via Overpass API
+    if (result.lat && result.lon) {
+      try {
+        const ql = `[out:json][timeout:8];(
+          way(around:120,${result.lat},${result.lon})["highway"]["name"];
+          nwr(around:350,${result.lat},${result.lon})["leisure"="park"]["name"];
+          nwr(around:400,${result.lat},${result.lon})["amenity"="school"]["name"];
+          nwr(around:450,${result.lat},${result.lon})["railway"="station"]["name"];
+        );out tags 25;`;
+        const ovRes = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'data=' + encodeURIComponent(ql),
+        });
+        if (ovRes.ok) {
+          const ov = await ovRes.json();
+          const uniq = (arr) => Array.from(new Set(arr)).slice(0, 4);
+          const roads = [], parks = [], schools = [], transit = [];
+          for (const el of ov.elements || []) {
+            const t = el.tags || {};
+            if (!t.name) continue;
+            if (t.highway) roads.push(t.name);
+            if (t.leisure === 'park') parks.push(t.name);
+            if (t.amenity === 'school') schools.push(t.name);
+            if (t.railway === 'station') transit.push(t.name);
+          }
+          result.nearby = {
+            roads: uniq(roads),
+            parks: uniq(parks),
+            schools: uniq(schools),
+            transit: uniq(transit),
+          };
+        }
+      } catch {
+        // Surrounding context lookup is optional; ignore network timeout
+      }
+    }
+
+    if (!result.ok) {
+      result.error = '주소를 찾지 못했습니다. 지번(시/구/동/번지)을 정확히 입력하거나 토지이용계획확인원/등기부 PDF를 첨부하세요.';
+    }
+    return result;
+  } catch (err) {
+    return { ...result, ok: false, error: `네트워크 오프라인 또는 조회 오류: ${String(err)}` };
+  }
+});
+
 
