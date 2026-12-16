@@ -219,7 +219,7 @@ export const SiteRegistryModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <MapIcon className="w-5 h-5 text-blue-600" />
-            3. 대지 분석 · 등기부등본 · 지적도 벡터 추출
+            대지 분석 · 등기부등본 · 지적도 벡터 추출
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             토지 등기부등본 자동 분석·대지 반영 · 지적도(이미지/PDF) → DXF·SVG·GeoJSON 벡터 추출 및 3D 매스 연동
@@ -228,13 +228,13 @@ export const SiteRegistryModule: React.FC<Props> = ({
         <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
           <button
             onClick={() => setTab('registry')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'registry' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'registry' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             등기부등본 분석
           </button>
           <button
             onClick={() => setTab('cadastral')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'cadastral' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'cadastral' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             지적도 벡터 추출 (DXF/SVG)
           </button>
@@ -285,14 +285,14 @@ export const SiteRegistryModule: React.FC<Props> = ({
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleParseText}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                className="px-4 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
               >
                 등기부등본 자동 분석
               </button>
               <button
                 onClick={handleLlmRegistryReview}
                 disabled={llmLoading || !registry?.rawText}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-50"
               >
                 <Cpu className="w-3.5 h-3.5" />
                 {llmLoading ? '로컬 LLM 분석 중...' : '로컬 LLM 심층 리스크 분석'}
@@ -313,7 +313,7 @@ export const SiteRegistryModule: React.FC<Props> = ({
                       }`
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   사이트(대지)에 즉시 반영
@@ -395,7 +395,7 @@ export const SiteRegistryModule: React.FC<Props> = ({
         <div className="space-y-4">
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 지적도 이미지 / PDF 불러오기
                 <input type="file" accept="image/*,.pdf" onChange={handleCadastralUpload} className="hidden" />
@@ -448,7 +448,7 @@ export const SiteRegistryModule: React.FC<Props> = ({
               </button>
               <button
                 onClick={onGoToMassing}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
               >
                 3D 법규 매스로 보내기 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -520,13 +520,13 @@ export const SiteRegistryModule: React.FC<Props> = ({
                 </button>
                 <button
                   onClick={() => downloadText(`${safeName}_지적도벡터.svg`, exportParcelToSVG(parcelMeters, previewSetback, projectName), 'image/svg+xml')}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
                 >
                   <Download className="w-3.5 h-3.5" /> SVG 저장
                 </button>
                 <button
                   onClick={() => downloadText(`${safeName}_지적도벡터.geojson`, exportParcelToGeoJSON(parcelMeters, projectName), 'application/geo+json')}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
                 >
                   <Download className="w-3.5 h-3.5" /> GeoJSON
                 </button>

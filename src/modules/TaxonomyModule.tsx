@@ -50,7 +50,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="w-5 h-5 text-blue-600" />
-            2. 건축유형 · 법정용도 탐색기
+            건축유형 · 법정용도 탐색기
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             대분류 {data.counts.majors} → 중분류 {data.counts.mids} → 소분류 {data.counts.subs}종 · 건축법 시행령 별표1 대응
@@ -66,7 +66,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
             <button
               key={id}
               onClick={() => setTab(id as typeof tab)}
-              className={`px-3 py-1.5 rounded-md transition ${tab === id ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`px-3 py-1.5 rounded-md transition ${tab === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
             >
               {label}
             </button>
@@ -107,7 +107,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
           </div>
 
           {filteredMajors.map((major) => (
-            <div key={major.code} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+            <div key={major.code} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
               <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
                 <h3 className="font-bold text-sm">
                   {major.code}. {major.name}
@@ -166,7 +166,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
 
       {tab === 'threshold' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-5 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <Scale className="w-4 h-4 text-blue-600" />
               실시간 근린생활시설 ↔ 본 용도 면적 판별기
@@ -221,7 +221,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+          <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 text-left border-b border-slate-200">
@@ -247,7 +247,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
       )}
 
       {tab === 'reverse' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+        <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 text-slate-600 text-left border-b border-slate-200">
@@ -270,7 +270,7 @@ export const TaxonomyModule: React.FC<Props> = ({ data, onSelectModel }) => {
       )}
 
       {tab === 'same' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs space-y-3">
           <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Shuffle className="w-4 h-4 text-blue-600" />
             같은 건축 종류인데 법정 용도가 갈리는 주요 사례

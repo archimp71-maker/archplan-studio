@@ -1,6 +1,6 @@
 {
   "name": "archplan-studio",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "ArchPlan Studio",
   "description": "맞춤형 건축계획 · 대화형 로컬 AGI 디자인 보드 · CAD/3D (ArchPlan AGI Studio)",
   "main": "electron/main.cjs",

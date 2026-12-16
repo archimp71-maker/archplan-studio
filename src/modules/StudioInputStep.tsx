@@ -373,37 +373,38 @@ export const StudioInputStep: React.FC<Props> = ({
     zoningDistricts.find((d) => d.id === project.site.zoningDistrictId) || zoningDistricts[3];
 
   return (
-    <div className="space-y-4">
-      {/* Compact Intro Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+    <div className="space-y-5">
+      {/* Editorial page title */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-1">
         <div>
-          <h2 className="text-base font-extrabold text-slate-900">
-            1단계 · 핵심 입력 (요구서 · 지번/지적 · 개념 스케치 · 맞춤 주변환경)
+          <div className="eyebrow">Step 01 · Input</div>
+          <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-slate-900 mt-1.5">
+            핵심 입력
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            복잡한 설정을 한꺼번에 띄우지 않고, 입력하신 요구서와 용도에 필요한 항목만 자동으로 골라 다음 단계에 연결합니다.
+          <p className="text-[13px] text-slate-500 mt-1.5 max-w-xl leading-relaxed">
+            요구서 · 지번 · 개념 스케치 · 주변환경만 입력하세요. 용도와 요구서에 필요한 항목만 골라 다음 단계로 이어집니다.
           </p>
         </div>
         <button
           onClick={onNextStep}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs transition"
+          className="inline-flex items-center gap-2 pl-4 pr-3.5 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-[12.5px] font-medium hover:bg-slate-800 shadow-sm lift"
         >
-          2단계 맞춤형 계획 보기 <ArrowRight className="w-3.5 h-3.5" />
+          맞춤형 계획으로 <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* CARD 1: 요구서 / 설계공모지침서 */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center">
+            <span className="step-index">
               1
             </span>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-blue-600" />
+            <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
               요구서 · 설계공모지침서 인풋
             </h3>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ">
               스페이스 프로그램 최우선 적용
             </span>
           </div>
@@ -414,7 +415,7 @@ export const StudioInputStep: React.FC<Props> = ({
               onChange={(e) => {
                 if (e.target.value) handleLoadTemplate(e.target.value);
               }}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-700"
+              className="text-xs px-3 py-1.5 rounded-full border border-black/[0.1] bg-white font-medium text-slate-700"
             >
               <option value="" disabled>
                 공모지침서 · 요구서 샘플 불러오기 (8종)
@@ -425,7 +426,7 @@ export const StudioInputStep: React.FC<Props> = ({
                 </option>
               ))}
             </select>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold hover:bg-blue-100 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/[0.1] bg-white text-slate-700 text-xs font-semibold hover:border-slate-400 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               지침서 PDF / TXT 첨부
               <input type="file" accept=".pdf,.txt,.md" onChange={handleBriefFile} className="hidden" />
@@ -438,7 +439,7 @@ export const StudioInputStep: React.FC<Props> = ({
           onChange={(e) => setBriefDraft(e.target.value)}
           rows={4}
           placeholder="클라이언트 요구서 또는 설계공모지침서 핵심 내용을 붙여넣거나 위에서 PDF/샘플을 선택하세요.&#10;예) 용도: 공공도서관 / 대지면적: 1,600㎡ / 연면적: 2,800㎡ / - 종합자료실 750㎡ / - 어린이자료실 360㎡ ... (실 목록을 비워두면 계획지 규모에 맞게 건축계획 각론이 자동 보정됩니다)"
-          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:border-blue-400"
+          className="w-full rounded-xl border border-black/[0.08] bg-white p-3 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -446,7 +447,7 @@ export const StudioInputStep: React.FC<Props> = ({
             <button
               onClick={() => applyBriefText(briefDraft, briefSource)}
               disabled={!briefDraft.trim()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] font-medium hover:bg-slate-800 disabled:opacity-40"
             >
               <Wand2 className="w-3.5 h-3.5" /> 요구서 분석 · 맞춤형 자동 적용
             </button>
@@ -458,7 +459,7 @@ export const StudioInputStep: React.FC<Props> = ({
           {project.brief && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {project.brief.certifications.slice(0, 3).map((c) => (
-                <span key={c} className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200">
+                <span key={c} className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold ">
                   {c}
                 </span>
               ))}
@@ -486,14 +487,14 @@ export const StudioInputStep: React.FC<Props> = ({
       </section>
 
       {/* CARD 2: 지번 입력 -> 지적도 · 토지계획 자동 연동 */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">
+            <span className="step-index">
               2
             </span>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-emerald-600" />
+            <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
               지번 입력 · 지적도 · 토지계획 자동 연동
             </h3>
           </div>
@@ -506,7 +507,7 @@ export const StudioInputStep: React.FC<Props> = ({
             </button>
             <button
               onClick={() => setShowSiteAdvanced((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-white hover:border-slate-400 px-2.5 py-1 rounded-lg border border-black/[0.1]"
             >
               {showSiteAdvanced ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
               등기부 PDF · 지적도 이미지 벡터화
@@ -524,12 +525,12 @@ export const StudioInputStep: React.FC<Props> = ({
               if (e.key === 'Enter') handleLookupJibun();
             }}
             placeholder="지번 또는 도로명 주소 입력 (예: 서울특별시 마포구 연남동 223-14)"
-            className="flex-1 min-w-[260px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+            className="flex-1 min-w-[260px] px-3.5 py-2 rounded-xl border border-black/[0.12] text-xs font-semibold focus:outline-none focus:border-slate-400"
           />
           <button
             onClick={handleLookupJibun}
             disabled={jibunLoading || !jibunInput.trim()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-xs font-semibold hover:bg-slate-800 disabled:opacity-40"
           >
             <Search className="w-3.5 h-3.5" />
             {jibunLoading ? '조회 중…' : '지번 자동 조회'}
@@ -537,14 +538,14 @@ export const StudioInputStep: React.FC<Props> = ({
         </div>
 
         {showVworldKey && (
-          <div className="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 bg-slate-50 border border-black/[0.08] rounded-xl px-3 py-2 text-xs">
             <span className="font-semibold text-slate-600">국토부 VWorld 무료 API 키:</span>
             <input
               type="text"
               value={project.vworldKey || ''}
               onChange={(e) => onUpdateProject((p) => ({ ...p, vworldKey: e.target.value }))}
               placeholder="미입력 시 무료 OpenStreetMap 자동조회 (입력 시 지적필지 폴리곤+용도지역 직연동)"
-              className="flex-1 min-w-[240px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-mono text-[11px]"
+              className="flex-1 min-w-[240px] px-2.5 py-1 rounded-lg border border-black/[0.12] bg-white font-mono text-[11px]"
             />
           </div>
         )}
@@ -557,22 +558,22 @@ export const StudioInputStep: React.FC<Props> = ({
 
         {/* Essential 4-field Site Envelope Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-1 text-xs">
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">대지면적 (㎡)</label>
             <input
               type="number"
               min={50}
               value={Math.round(project.site.siteArea)}
               onChange={(e) => handleSiteQuickChange('siteArea', e.target.value)}
-              className="w-full bg-white px-2 py-1 rounded-lg border border-slate-300 font-mono font-bold text-slate-900"
+              className="w-full bg-white px-2 py-1 rounded-lg border border-black/[0.12] font-mono font-semibold text-slate-900"
             />
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">용도지역</label>
             <select
               value={selectedDistrict.id}
               onChange={(e) => handleSiteQuickChange('zoningDistrictId', e.target.value)}
-              className="w-full bg-white px-2 py-1 rounded-lg border border-slate-300 font-semibold text-slate-900"
+              className="w-full bg-white px-2 py-1 rounded-lg border border-black/[0.12] font-semibold text-slate-900"
             >
               {zoningDistricts.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -581,16 +582,16 @@ export const StudioInputStep: React.FC<Props> = ({
               ))}
             </select>
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">건폐율 / 용적률 (%)</label>
-            <div className="font-mono font-bold text-slate-900 py-1">
+            <div className="font-mono font-semibold text-slate-900 py-1">
               {project.site.bcrLimit}% / {project.site.farLimit}%
               <span className="text-[10px] font-normal text-slate-500 ml-1">
                 (최대 {Math.round((project.site.siteArea * project.site.farLimit) / 100).toLocaleString()}㎡)
               </span>
             </div>
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">계획 지상 층수</label>
             <input
               type="number"
@@ -598,14 +599,14 @@ export const StudioInputStep: React.FC<Props> = ({
               max={50}
               value={project.site.floorsAbove}
               onChange={(e) => handleSiteQuickChange('floorsAbove', e.target.value)}
-              className="w-full bg-white px-2 py-1 rounded-lg border border-slate-300 font-mono font-bold text-slate-900"
+              className="w-full bg-white px-2 py-1 rounded-lg border border-black/[0.12] font-mono font-semibold text-slate-900"
             />
           </div>
         </div>
 
         {/* Collapsible Advanced Site Registry & Cadastral Vectorizer */}
         {showSiteAdvanced && (
-          <div className="pt-3 border-t border-slate-200">
+          <div className="pt-3 border-t border-black/[0.08]">
             <SiteRegistryModule
               projectName={project.projectName}
               site={project.site}
@@ -642,27 +643,27 @@ export const StudioInputStep: React.FC<Props> = ({
       {/* CARD 3 & CARD 4: Two-column clean layout for Concept Sketch & Adaptive Environment */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* CARD 3: 개념 스케치 인풋 */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-violet-600 text-white text-xs font-extrabold flex items-center justify-center">
+              <span className="step-index">
                 3
               </span>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-violet-600" />
+              <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
                 개념 스케치 · 컨셉 인풋
               </h3>
             </div>
             <div className="flex items-center gap-1.5">
-              <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-violet-200 bg-violet-50 text-violet-800 text-[11px] font-bold hover:bg-violet-100 cursor-pointer">
+              <label className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[11px] font-medium hover:border-slate-400 cursor-pointer">
                 <Upload className="w-3 h-3" /> 스케치 업로드
                 <input type="file" accept="image/*" onChange={handleSketchUpload} className="hidden" />
               </label>
               <button
                 onClick={() => setShowConceptGallery((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-semibold hover:bg-slate-100"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[11px] font-medium hover:border-slate-400"
               >
-                <Sparkles className="w-3 h-3 text-amber-500" /> 내장 레퍼런스 ({conceptCollectionJson.bundledBoards.length})
+                <Sparkles className="w-3 h-3 text-slate-400" /> 내장 레퍼런스 ({conceptCollectionJson.bundledBoards.length})
               </button>
             </div>
           </div>
@@ -677,11 +678,11 @@ export const StudioInputStep: React.FC<Props> = ({
               }))
             }
             placeholder="핵심 컨셉 한 줄 (예: 남측 공원으로 열린 계단식 중정 도서관)"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-400"
+            className="w-full px-3 py-2 rounded-xl border border-black/[0.08] bg-white text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
           />
 
           {currentMassing.sketchImageDataUrl ? (
-            <div className="relative rounded-xl border border-slate-200 overflow-hidden bg-slate-100 h-44">
+            <div className="relative rounded-xl border border-black/[0.08] overflow-hidden bg-slate-100 h-44">
               <img
                 src={currentMassing.sketchImageDataUrl}
                 alt="개념 스케치"
@@ -694,13 +695,13 @@ export const StudioInputStep: React.FC<Props> = ({
                     massing: { ...(p.massing || currentMassing), sketchImageDataUrl: undefined },
                   }))
                 }
-                className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold hover:bg-rose-600"
+                className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold hover:bg-rose-600"
               >
                 제거
               </button>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 h-32 flex flex-col items-center justify-center text-center p-4 text-xs text-slate-500">
+            <div className="rounded-xl border border-dashed border-black/[0.12] bg-white h-32 flex flex-col items-center justify-center text-center p-4 text-xs text-slate-500">
               <div>손스케치 이미지를 올리거나 위 '내장 레퍼런스'에서 컨셉 보드를 선택하세요.</div>
               <div className="text-[11px] text-slate-400 mt-1">
                 3단계 디자인 보드에서 직접 스케치하고 AI 대화로 3D 매스를 발전시킬 수 있습니다.
@@ -720,7 +721,7 @@ export const StudioInputStep: React.FC<Props> = ({
                     }));
                     setShowConceptGallery(false);
                   }}
-                  className="text-left rounded-lg border border-slate-200 overflow-hidden hover:border-violet-500 transition group"
+                  className="text-left rounded-lg border border-black/[0.08] overflow-hidden hover:border-violet-500 transition group"
                 >
                   <img src={b.file} alt={b.title} className="w-full h-16 object-cover group-hover:scale-105 transition" />
                   <div className="p-1.5 text-[10px] font-semibold text-slate-700 truncate">{b.stage}</div>
@@ -731,18 +732,18 @@ export const StudioInputStep: React.FC<Props> = ({
         </section>
 
         {/* CARD 4: 맞춤형 주변환경 인풋 (Progressive Disclosure) */}
-        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-amber-500 text-white text-xs font-extrabold flex items-center justify-center">
+              <span className="step-index">
                 4
               </span>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                <Trees className="w-4 h-4 text-amber-600" />
+              <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+                <Trees className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
                 맞춤형 주변환경 인풋
               </h3>
             </div>
-            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full ">
               {currentModel.code} 맞춤 {envSplit.visible.length}개만 표시
             </span>
           </div>
@@ -750,7 +751,7 @@ export const StudioInputStep: React.FC<Props> = ({
           <div className="space-y-2.5">
             {envSplit.visible.map((env) => (
               <div key={env.id}>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">{env.label}</label>
+                <label className="block text-[11.5px] font-medium text-slate-600 mb-1.5">{env.label}</label>
                 <input
                   type="text"
                   value={project.envInputs?.[env.id] || ''}
@@ -761,7 +762,7 @@ export const StudioInputStep: React.FC<Props> = ({
                     }))
                   }
                   placeholder={env.placeholder}
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-1.5 rounded-lg border border-black/[0.08] bg-white text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
                 />
               </div>
             ))}
@@ -781,7 +782,7 @@ export const StudioInputStep: React.FC<Props> = ({
                   }));
                   e.target.value = '';
                 }}
-                className="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1"
+                className="text-[11px] font-semibold text-slate-600 bg-white border border-black/[0.09] rounded-full px-3 py-1"
               >
                 <option value="" disabled>
                   + 필요한 주변환경 항목 추가 ({envSplit.hidden.length}개 숨김)
@@ -798,30 +799,30 @@ export const StudioInputStep: React.FC<Props> = ({
       </div>
 
       {/* CARD 5: Optional Compact Municipal Ordinance / Local RAG Dropzone */}
-      <section className="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-2xs">
+      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] px-5 py-3.5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             onClick={() => setShowRagPanel((v) => !v)}
-            className="flex items-center gap-2 text-xs font-bold text-slate-800"
+            className="flex items-center gap-2 text-xs font-semibold text-slate-800"
           >
             {showRagPanel ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
             <BookOpen className="w-4 h-4 text-teal-600" />
             선택 · 지자체 조례 / 토지이용계획원 PDF 첨부 (로컬 출처 인용 RAG · 개인정보 자동 마스킹)
             {(project.ragDocs?.length || 0) > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px]">
+              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700  text-[10px]">
                 {project.ragDocs?.length}건 등록됨
               </span>
             )}
           </button>
 
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100 cursor-pointer">
             <Upload className="w-3.5 h-3.5" /> 조례·계획 PDF 추가
             <input type="file" multiple accept=".pdf,.txt,.md" onChange={handleRagUpload} className="hidden" />
           </label>
         </div>
 
         {showRagPanel && (
-          <div className="mt-3 pt-3 border-t border-slate-100 space-y-2">
+          <div className="mt-3 pt-3 border-t border-black/[0.05] space-y-2">
             {(project.ragDocs || []).length === 0 ? (
               <div className="text-xs text-slate-500">
                 등록된 문서가 없습니다. 지자체 건축조례·주차장조례·지구단위계획 PDF를 올리면 2·3단계 AI 대화에서 조항 원문을 인용해 검토합니다.
@@ -831,7 +832,7 @@ export const StudioInputStep: React.FC<Props> = ({
                 {(project.ragDocs || []).map((doc) => (
                   <div
                     key={doc.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-black/[0.08] text-xs"
                   >
                     <span className="font-semibold text-slate-800">{doc.name}</span>
                     <span className="text-[10px] text-slate-400">

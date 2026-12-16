@@ -1,8 +1,367 @@
 @import "tailwindcss";
 
+/* ──────────────────────────────────────────────────────────────
+   ArchPlan Studio v3.1 · "Atelier" design system
+   Warm paper · graphite ink · one restrained petrol accent.
+   Tailwind palette names are remapped so every module inherits
+   the calm palette without per-file rewrites.
+   ────────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/PretendardVariable.woff2") format("woff2-variations");
+}
+
+@theme {
+  --font-sans: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+
+  /* Temper heavy weights for a quieter, refined typographic voice */
+  --font-weight-extrabold: 700;
+  --font-weight-black: 760;
+
+  /* Graphite / warm stone neutrals (replaces slate, gray, zinc) */
+  --color-slate-50: #faf9f7;
+  --color-slate-100: #f3f1ed;
+  --color-slate-200: #e7e4de;
+  --color-slate-300: #d5d0c8;
+  --color-slate-400: #a9a39b;
+  --color-slate-500: #7e7870;
+  --color-slate-600: #5f5a54;
+  --color-slate-700: #46423e;
+  --color-slate-800: #2e2b28;
+  --color-slate-900: #1e1c1a;
+  --color-slate-950: #131211;
+  --color-gray-50: #faf9f7;
+  --color-gray-100: #f3f1ed;
+  --color-gray-200: #e7e4de;
+  --color-gray-300: #d5d0c8;
+  --color-gray-400: #a9a39b;
+  --color-gray-500: #7e7870;
+  --color-gray-600: #5f5a54;
+  --color-gray-700: #46423e;
+  --color-gray-800: #2e2b28;
+  --color-gray-900: #1e1c1a;
+  --color-zinc-50: #faf9f7;
+  --color-zinc-100: #f3f1ed;
+  --color-zinc-200: #e7e4de;
+  --color-zinc-300: #d5d0c8;
+  --color-zinc-400: #a9a39b;
+  --color-zinc-500: #7e7870;
+  --color-zinc-600: #5f5a54;
+  --color-zinc-700: #46423e;
+  --color-zinc-800: #2e2b28;
+  --color-zinc-900: #1e1c1a;
+
+  /* Petrol — the single accent (replaces blue, indigo, violet, purple, sky, cyan) */
+  --color-blue-50: #f1f6f7;
+  --color-blue-100: #e0eaed;
+  --color-blue-200: #c3d5db;
+  --color-blue-300: #9bb8c1;
+  --color-blue-400: #6c94a0;
+  --color-blue-500: #477582;
+  --color-blue-600: #325e6b;
+  --color-blue-700: #284d58;
+  --color-blue-800: #213f49;
+  --color-blue-900: #1b333b;
+  --color-blue-950: #101e23;
+  --color-indigo-50: #f1f6f7;
+  --color-indigo-100: #e0eaed;
+  --color-indigo-200: #c3d5db;
+  --color-indigo-300: #9bb8c1;
+  --color-indigo-400: #6c94a0;
+  --color-indigo-500: #477582;
+  --color-indigo-600: #325e6b;
+  --color-indigo-700: #284d58;
+  --color-indigo-800: #213f49;
+  --color-indigo-900: #1b333b;
+  --color-indigo-950: #101e23;
+  --color-violet-50: #f1f6f7;
+  --color-violet-100: #e0eaed;
+  --color-violet-200: #c3d5db;
+  --color-violet-300: #9bb8c1;
+  --color-violet-400: #6c94a0;
+  --color-violet-500: #477582;
+  --color-violet-600: #325e6b;
+  --color-violet-700: #284d58;
+  --color-violet-800: #213f49;
+  --color-violet-900: #1b333b;
+  --color-purple-50: #f1f6f7;
+  --color-purple-100: #e0eaed;
+  --color-purple-200: #c3d5db;
+  --color-purple-300: #9bb8c1;
+  --color-purple-400: #6c94a0;
+  --color-purple-500: #477582;
+  --color-purple-600: #325e6b;
+  --color-purple-700: #284d58;
+  --color-purple-800: #213f49;
+  --color-purple-900: #1b333b;
+  --color-sky-50: #f1f6f7;
+  --color-sky-100: #e0eaed;
+  --color-sky-200: #c3d5db;
+  --color-sky-300: #9bb8c1;
+  --color-sky-400: #6c94a0;
+  --color-sky-500: #477582;
+  --color-sky-600: #325e6b;
+  --color-sky-700: #284d58;
+  --color-sky-800: #213f49;
+  --color-sky-900: #1b333b;
+  --color-cyan-50: #f1f6f7;
+  --color-cyan-100: #e0eaed;
+  --color-cyan-200: #c3d5db;
+  --color-cyan-300: #9bb8c1;
+  --color-cyan-400: #6c94a0;
+  --color-cyan-500: #477582;
+  --color-cyan-600: #325e6b;
+  --color-cyan-700: #284d58;
+  --color-cyan-800: #213f49;
+  --color-cyan-900: #1b333b;
+
+  /* Sage — success / compliant (replaces emerald, green, teal, lime) */
+  --color-emerald-50: #f3f6f2;
+  --color-emerald-100: #e3ebe1;
+  --color-emerald-200: #c8d7c4;
+  --color-emerald-300: #a3bc9e;
+  --color-emerald-400: #7c9d76;
+  --color-emerald-500: #5e8159;
+  --color-emerald-600: #4a6846;
+  --color-emerald-700: #3c5439;
+  --color-emerald-800: #31442f;
+  --color-emerald-900: #283827;
+  --color-emerald-950: #161f15;
+  --color-green-50: #f3f6f2;
+  --color-green-100: #e3ebe1;
+  --color-green-200: #c8d7c4;
+  --color-green-300: #a3bc9e;
+  --color-green-400: #7c9d76;
+  --color-green-500: #5e8159;
+  --color-green-600: #4a6846;
+  --color-green-700: #3c5439;
+  --color-green-800: #31442f;
+  --color-green-900: #283827;
+  --color-teal-50: #f3f6f2;
+  --color-teal-100: #e3ebe1;
+  --color-teal-200: #c8d7c4;
+  --color-teal-300: #a3bc9e;
+  --color-teal-400: #7c9d76;
+  --color-teal-500: #5e8159;
+  --color-teal-600: #4a6846;
+  --color-teal-700: #3c5439;
+  --color-teal-800: #31442f;
+  --color-teal-900: #283827;
+  --color-lime-50: #f3f6f2;
+  --color-lime-100: #e3ebe1;
+  --color-lime-500: #5e8159;
+  --color-lime-600: #4a6846;
+  --color-lime-700: #3c5439;
+
+  /* Ochre — caution / highlight (replaces amber, orange, yellow) */
+  --color-amber-50: #fbf6ef;
+  --color-amber-100: #f5eadb;
+  --color-amber-200: #ead3b5;
+  --color-amber-300: #ddb687;
+  --color-amber-400: #cd9458;
+  --color-amber-500: #b97a3d;
+  --color-amber-600: #9e6230;
+  --color-amber-700: #7f4d28;
+  --color-amber-800: #663f24;
+  --color-amber-900: #54351f;
+  --color-amber-950: #2e1c10;
+  --color-orange-50: #fbf6ef;
+  --color-orange-100: #f5eadb;
+  --color-orange-200: #ead3b5;
+  --color-orange-300: #ddb687;
+  --color-orange-400: #cd9458;
+  --color-orange-500: #b97a3d;
+  --color-orange-600: #9e6230;
+  --color-orange-700: #7f4d28;
+  --color-orange-800: #663f24;
+  --color-orange-900: #54351f;
+  --color-yellow-50: #fbf6ef;
+  --color-yellow-100: #f5eadb;
+  --color-yellow-200: #ead3b5;
+  --color-yellow-300: #ddb687;
+  --color-yellow-400: #cd9458;
+  --color-yellow-500: #b97a3d;
+  --color-yellow-600: #9e6230;
+  --color-yellow-700: #7f4d28;
+  --color-yellow-800: #663f24;
+
+  /* Brick — violation / destructive (replaces rose, red, pink, fuchsia) */
+  --color-rose-50: #fbf4f2;
+  --color-rose-100: #f5e4e0;
+  --color-rose-200: #eac8c0;
+  --color-rose-300: #dba295;
+  --color-rose-400: #c7796a;
+  --color-rose-500: #b05a4b;
+  --color-rose-600: #93463a;
+  --color-rose-700: #763830;
+  --color-rose-800: #5f2f29;
+  --color-rose-900: #4e2824;
+  --color-red-50: #fbf4f2;
+  --color-red-100: #f5e4e0;
+  --color-red-200: #eac8c0;
+  --color-red-300: #dba295;
+  --color-red-400: #c7796a;
+  --color-red-500: #b05a4b;
+  --color-red-600: #93463a;
+  --color-red-700: #763830;
+  --color-red-800: #5f2f29;
+  --color-red-900: #4e2824;
+  --color-pink-50: #fbf4f2;
+  --color-pink-100: #f5e4e0;
+  --color-pink-500: #b05a4b;
+  --color-pink-600: #93463a;
+  --color-pink-700: #763830;
+  --color-fuchsia-50: #fbf4f2;
+  --color-fuchsia-100: #f5e4e0;
+  --color-fuchsia-500: #b05a4b;
+  --color-fuchsia-600: #93463a;
+  --color-fuchsia-700: #763830;
+
+  /* Soft, layered shadows (paper resting on a desk, never glowing) */
+  --shadow-2xs: 0 1px 0 rgb(30 28 26 / 0.04);
+  --shadow-xs: 0 1px 2px rgb(30 28 26 / 0.05), 0 0 0 1px rgb(30 28 26 / 0.02);
+  --shadow-sm: 0 1px 2px rgb(30 28 26 / 0.05), 0 4px 12px -4px rgb(30 28 26 / 0.08);
+  --shadow-md: 0 2px 4px rgb(30 28 26 / 0.04), 0 10px 24px -8px rgb(30 28 26 / 0.12);
+  --shadow-lg: 0 4px 8px rgb(30 28 26 / 0.04), 0 18px 40px -12px rgb(30 28 26 / 0.16);
+  --shadow-xl: 0 8px 16px rgb(30 28 26 / 0.05), 0 28px 56px -16px rgb(30 28 26 / 0.2);
+  --shadow-2xl: 0 12px 24px rgb(30 28 26 / 0.06), 0 40px 80px -20px rgb(30 28 26 / 0.28);
+
+  /* Slightly tighter radii read as precise, drafted objects */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.7rem;
+  --radius-2xl: 0.95rem;
+  --radius-3xl: 1.25rem;
+
+  --animate-rise: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 0.3s ease-out both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+:root {
+  --paper: #f6f4f0;
+  --paper-raised: #fdfcfa;
+  --ink: #1e1c1a;
+  --ink-soft: #5f5a54;
+  --hairline: rgb(30 28 26 / 0.09);
+  --accent: #325e6b;
+  --accent-soft: #e0eaed;
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.11  0 0 0 0 0.1  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
 @layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
-    font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "ss06", "tnum" 0;
+    letter-spacing: -0.006em;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image: var(--noise);
+  }
+  h1, h2, h3, h4 {
+    letter-spacing: -0.018em;
+  }
+  ::selection {
+    background: #c3d5db;
+    color: #101e23;
+  }
+  .font-mono {
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(50 94 107 / 0.55);
+    outline-offset: 2px;
+  }
+  input, textarea, select {
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+  input:focus, textarea:focus, select:focus {
+    box-shadow: 0 0 0 3px rgb(50 94 107 / 0.12);
+  }
+  button {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 0.18s;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d5d0c8 transparent;
+  }
+  *::-webkit-scrollbar { width: 9px; height: 9px; }
+  *::-webkit-scrollbar-thumb {
+    background: #d5d0c8;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover { background-color: #a9a39b; }
+}
+
+@layer components {
+  /* Raised paper surface */
+  .surface {
+    background: var(--paper-raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-xs);
+  }
+  /* Small uppercase overline used for section labels */
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7e7870;
+  }
+  /* Monochrome step numeral (replaces multicolor number badges) */
+  .step-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    border: 1px solid rgb(30 28 26 / 0.16);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #46423e;
+    background: #fdfcfa;
+  }
+  .hairline {
+    border-color: var(--hairline);
+  }
+  .lift {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  }
+  .lift:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+  /* Drafting-paper canvas for the design board (no grid) */
+  .paper-canvas {
+    background-color: #efece6;
+    background-image:
+      var(--noise),
+      radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%);
   }
 }
 

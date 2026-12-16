@@ -43,7 +43,12 @@ export const AdaptivePlanStep: React.FC<Props> = ({
   const [ragHits, setRagHits] = useState<RagHit[]>([]);
   const [ragSearched, setRagSearched] = useState(false);
 
-  const isBriefPriority = (project.brief?.requestedRooms?.length || 0) > 0;
+  // Follow the program source that is actually applied (note prefix set by synthesizeAdaptiveProgram),
+  // so switching to 각론·계획지 자동보정 is reflected even when the brief still lists rooms.
+  const hasBriefRooms = (project.brief?.requestedRooms?.length || 0) > 0;
+  const isBriefPriority = project.programSourceNote
+    ? project.programSourceNote.startsWith('[요구서 우선]')
+    : hasBriefRooms;
 
   const handleResynthesize = (forceSiteAdapt = false) => {
     onUpdateProject((prev) => {
@@ -84,69 +89,70 @@ export const AdaptivePlanStep: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Adaptive Synthesis Priority Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-5">
+      {/* Editorial title + adaptive synthesis priority */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-1">
+        <div className="min-w-0 flex-1">
+          <div className="eyebrow">Step 02 · Adaptive Plan</div>
+          <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-slate-900 mt-1.5">
+            맞춤형 스페이스 프로그램
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span
-              className={`inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
-                isBriefPriority
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-blue-50 text-blue-800 border-blue-200'
+              data-priority={isBriefPriority ? 'brief' : 'adapt'}
+              className={`inline-flex items-center gap-2 pl-2.5 pr-3 py-1 rounded-full text-[12px] font-medium ${
+                isBriefPriority ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-blue-800'
               }`}
             >
+              <span className={`w-1.5 h-1.5 rounded-full ${isBriefPriority ? 'bg-emerald-500' : 'bg-blue-500'}`} />
               {isBriefPriority ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 요구서 우선 적용 중
+                  <CheckCircle2 className="w-3.5 h-3.5 hidden" /> 요구서 우선 적용 중
                 </>
               ) : (
                 <>
-                  <SlidersHorizontal className="w-3.5 h-3.5" /> 각론 · 계획지 자동 보정 중
+                  <SlidersHorizontal className="w-3.5 h-3.5 hidden" /> 각론 · 계획지 자동 보정 중
                 </>
               )}
             </span>
-            <h2 className="text-sm font-extrabold text-slate-900">
-              2단계 · 맞춤형 스페이스 프로그램 & 법규 검토
-            </h2>
+            <p className="text-[13px] text-slate-500 leading-relaxed max-w-2xl">
+              {project.programSourceNote ||
+                '요구서 실 목록이 있으면 최우선 반영하고, 없을 경우 건축계획 각론(51개 모델)을 계획지 대지·용적률·층수에 맞게 자동 조정합니다.'}
+            </p>
           </div>
-          <p className="text-xs text-slate-600">
-            {project.programSourceNote ||
-              '요구서 실 목록이 있으면 최우선 반영하고, 없을 경우 건축계획 각론(51개 모델)을 계획지 대지·용적률·층수에 맞게 자동 조정합니다.'}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleResynthesize(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[12.5px] font-medium hover:border-slate-400"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {isBriefPriority ? '요구서 원안 복원' : '계획지 기준 자동 보정'}
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.8} />
+            {isBriefPriority ? '요구서 원안 복원' : hasBriefRooms ? '요구서 우선으로 복원' : '계획지 기준 자동 보정'}
           </button>
           {isBriefPriority && (
             <button
               onClick={() => handleResynthesize(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold hover:bg-blue-100"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[12.5px] font-medium hover:border-slate-400"
             >
               각론·계획지 규모로 전환
             </button>
           )}
           <button
             onClick={onNextStep}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs"
+            className="inline-flex items-center gap-2 pl-4 pr-3.5 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-[12.5px] font-medium hover:bg-slate-800 shadow-sm lift"
           >
-            3단계 대화형 디자인 보드 <ArrowRight className="w-3.5 h-3.5" />
+            디자인 보드로 <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
       {/* Compact Local RAG Citation Query Bar (NotebookLM style) */}
       {(project.ragDocs?.length || 0) > 0 && (
-        <div className="bg-white rounded-2xl border border-teal-200 p-4 shadow-2xs space-y-2.5">
+        <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-teal-600" />
+            <div className="text-[13px] font-semibold text-slate-800 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
               로컬 조례 · 공모지침서 근거 검색 (등록 문서 {project.ragDocs?.length}건 · 출처 조항 인용)
             </div>
             <div className="flex flex-wrap gap-1">
@@ -159,7 +165,7 @@ export const AdaptivePlanStep: React.FC<Props> = ({
                     setRagHits(searchRagDocs(kw, docs, 4));
                     setRagSearched(true);
                   }}
-                  className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200"
+                  className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.04] text-slate-600 hover:bg-black/[0.07]"
                 >
                   #{kw}
                 </button>
@@ -176,11 +182,11 @@ export const AdaptivePlanStep: React.FC<Props> = ({
                 if (e.key === 'Enter') handleSearchRag();
               }}
               placeholder="업로드한 지자체 조례·설계공모지침서에서 조항 검색 (예: 건폐율, 정북 일조, 어린이실, ZEB)"
-              className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-teal-500"
+              className="flex-1 px-3 py-1.5 rounded-full border border-black/[0.1] bg-white text-xs focus:outline-none focus:border-slate-400"
             />
             <button
               onClick={handleSearchRag}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] text-xs font-medium hover:bg-slate-800"
             >
               <Search className="w-3.5 h-3.5" /> 인용 검색
             </button>
@@ -192,8 +198,8 @@ export const AdaptivePlanStep: React.FC<Props> = ({
                 <div className="text-xs text-slate-500">일치하는 조항을 찾지 못했습니다. 다른 키워드로 검색해 보세요.</div>
               ) : (
                 ragHits.map((h, i) => (
-                  <div key={i} className="text-xs bg-teal-50/60 border border-teal-100 rounded-xl px-3 py-2">
-                    <div className="font-bold text-teal-900">[{h.citation}]</div>
+                  <div key={i} className="text-xs bg-white border border-black/[0.07] rounded-xl px-3 py-2">
+                    <div className="font-mono text-[11px] text-blue-700">[{h.citation}]</div>
                     <div className="text-slate-700 mt-0.5 leading-relaxed">{h.snippet}</div>
                   </div>
                 ))

@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan AGI Studio v3.0 — 맞춤형 건축계획 · 대화형 디자인 보드',
+    title: 'ArchPlan Studio v3.1 — 맞춤형 건축계획 · 대화형 디자인 보드',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

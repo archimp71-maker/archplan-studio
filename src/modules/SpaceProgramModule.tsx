@@ -323,7 +323,7 @@ export const SpaceProgramModule: React.FC<Props> = ({
                 />
                 <button
                   onClick={handleScaleToTarget}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
                 >
                   <Scaling className="w-3.5 h-3.5" />
                   비율 스케일 적용
@@ -554,7 +554,7 @@ export const SpaceProgramModule: React.FC<Props> = ({
           </div>
           <button
             onClick={addOccupancyRoom}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
           >
             <Plus className="w-3.5 h-3.5" />
             인원 기준 실 추가
@@ -652,12 +652,12 @@ export const SpaceProgramModule: React.FC<Props> = ({
       </div>
 
       {/* Room Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+      <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="text-sm font-bold text-slate-800">실별 스페이스 프로그램 표 (인원×원단위 / 고정 전환 가능)</div>
           <button
             onClick={addRoom}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
           >
             <Plus className="w-3.5 h-3.5" />
             고정 실 추가
@@ -840,7 +840,7 @@ export const SpaceProgramModule: React.FC<Props> = ({
 
       {/* Subtype Variants */}
       {model.variants.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+        <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-sm font-bold text-slate-800">
             소분류별 변형 가이드 ({model.variants.length}종)
           </div>

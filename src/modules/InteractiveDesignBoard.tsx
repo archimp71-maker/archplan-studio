@@ -163,109 +163,97 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
   }, [metrics]);
 
   return (
-    <div className="space-y-4">
-      {/* Clean Sub-Workspace Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-          <button
-            onClick={() => onChangeSubTab('board')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-              activeSubTab === 'board' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" /> Miro 통합 보드
-          </button>
-          <button
-            onClick={() => onChangeSubTab('zoning')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-              activeSubTab === 'zoning' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Network className="w-3.5 h-3.5" /> 조닝 드래그
-          </button>
-          <button
-            onClick={() => onChangeSubTab('massing')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-              activeSubTab === 'massing' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" /> 3D 법규 매스
-          </button>
-          <button
-            onClick={() => onChangeSubTab('plan')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-              activeSubTab === 'plan' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Grid className="w-3.5 h-3.5" /> 단선 CAD 평면
-          </button>
+    <div className="space-y-5">
+      {/* Editorial title */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow">Step 03 · Design Board</div>
+          <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-slate-900 mt-1.5">
+            디자인 보드
+          </h2>
         </div>
-
         <div className="flex items-center gap-2">
           <button
             onClick={onOpenChat}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold hover:bg-indigo-100"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-slate-700 border border-black/[0.1] text-[12.5px] font-medium hover:border-slate-400"
           >
-            <MessageSquare className="w-3.5 h-3.5" /> AI 대화 수정
+            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.8} /> AI 대화로 수정
           </button>
           <button
             onClick={onNextStep}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+            className="inline-flex items-center gap-2 pl-4 pr-3.5 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-[12.5px] font-medium hover:bg-slate-800 shadow-sm lift"
           >
-            4단계 출력·자료실 <ArrowRight className="w-3.5 h-3.5" />
+            출력·자료실로 <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+      </div>
+
+      {/* Underline sub-workspace tabs */}
+      <div className="flex flex-wrap items-center gap-6 border-b border-black/[0.08] text-[13px]">
+        {(
+          [
+            ['board', LayoutGrid, '통합 보드'],
+            ['zoning', Network, '조닝'],
+            ['massing', Box, '3D 법규 매스'],
+            ['plan', Grid, '단선 평면'],
+          ] as [DesignSubTab, React.ComponentType<{ className?: string; strokeWidth?: number }>, string][]
+        ).map(([id, Icon, label]) => (
+          <button
+            key={id}
+            onClick={() => onChangeSubTab(id)}
+            className={`relative inline-flex items-center gap-1.5 pb-2.5 -mb-px border-b-[1.5px] transition ${
+              activeSubTab === id
+                ? 'border-slate-900 text-slate-900 font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" strokeWidth={1.8} /> {label}
+          </button>
+        ))}
       </div>
 
       {/* SUBTAB 1: MIRO-STYLE VISUAL DESIGN BOARD */}
       {activeSubTab === 'board' && (
         <div className="space-y-4">
-          <div
-            className="rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
-            style={{
-              backgroundColor: '#f8fafc',
-              backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
-              backgroundSize: '20px 20px',
-            }}
-          >
-            {/* Miro Canvas Toolbar */}
-            <div className="bg-white/90 backdrop-blur-xs border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-slate-800">
-                  🧩 {project.projectName} — 통합 건축 디자인 보드
+          <div className="paper-canvas rounded-2xl border border-black/[0.07] overflow-hidden shadow-xs">
+            {/* Canvas Toolbar */}
+            <div className="bg-[#fdfcfa]/80 backdrop-blur-sm border-b border-black/[0.06] px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="font-semibold text-[13px] text-slate-800 truncate">
+                  {project.projectName}
                 </span>
-                <span className="text-[11px] text-slate-500 hidden sm:inline">
-                  우측 AI 대화로 층수·이격·평면·대안을 지시하면 6개 프레임이 즉시 연동됩니다.
+                <span className="text-[11.5px] text-slate-400 hidden sm:inline">
+                  대화로 층수·이격·평면·대안을 지시하면 6개 프레임이 함께 바뀝니다
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setZoom((z) => Math.max(0.75, Math.round((z - 0.1) * 100) / 100))}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100"
+                  className="p-1.5 rounded-full border border-black/[0.08] bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900"
                   title="축소"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-mono text-[11px] w-11 text-center font-bold text-slate-700">
+                <span className="font-mono text-[11px] w-11 text-center font-semibold text-slate-700">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   onClick={() => setZoom((z) => Math.min(1.25, Math.round((z + 0.1) * 100) / 100))}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100"
+                  className="p-1.5 rounded-full border border-black/[0.08] bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900"
                   title="확대"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => setZoom(1)}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100"
+                  className="p-1.5 rounded-full border border-black/[0.08] bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900"
                   title="100% 초기화"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={handleSaveAlternative}
-                  className="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-700"
+                  className="ml-1 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] font-medium hover:bg-slate-800"
                 >
                   <Plus className="w-3.5 h-3.5" /> 현재 안 대안 저장
                 </button>
@@ -279,36 +267,36 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 transition-transform"
               >
                 {/* Frame 1: 대지 · 맞춤 주변환경 */}
-                <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-sm space-y-2.5">
+                <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
+                    <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500">
                       FRAME 01 · 대지 & 맞춤 환경
                     </span>
-                    <span className="text-[11px] font-mono font-bold text-slate-600">
+                    <span className="text-[11px] font-mono font-semibold text-slate-600">
                       {Math.round(project.site.siteArea).toLocaleString()}㎡
                     </span>
                   </div>
                   <div className="flex gap-3 items-center">
                     <svg
                       viewBox={parcelSvg.viewBox}
-                      className="w-24 h-24 rounded-xl bg-slate-900 border border-slate-700 shrink-0 p-1"
+                      className="w-24 h-24 rounded-xl bg-[#f3f1ed] border border-black/[0.06] shrink-0 p-1.5"
                     >
                       <polygon
                         points={parcelSvg.parcelStr}
-                        fill="rgba(16,185,129,0.18)"
-                        stroke="#34d399"
+                        fill="rgba(30,28,26,0.04)"
+                        stroke="#46423e"
                         strokeWidth="0.6"
                       />
                       <polygon
                         points={parcelSvg.insetStr}
-                        fill="rgba(59,130,246,0.35)"
-                        stroke="#60a5fa"
+                        fill="rgba(50,94,107,0.22)"
+                        stroke="#325e6b"
                         strokeWidth="0.5"
                         strokeDasharray="1.2,0.8"
                       />
                     </svg>
                     <div className="text-xs space-y-1 min-w-0">
-                      <div className="font-bold text-slate-900 truncate">
+                      <div className="font-semibold text-slate-900 truncate">
                         {project.location || '지번 미입력 (직사각 대지 기준)'}
                       </div>
                       <div className="text-[11px] text-slate-600">
@@ -320,10 +308,10 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="space-y-1 pt-1 border-t border-slate-100">
+                  <div className="space-y-1 pt-1 border-t border-black/[0.06]">
                     {envVisible.slice(0, 3).map((ev) => (
                       <div key={ev.id} className="text-[11px] text-slate-700 truncate">
-                        <span className="font-bold text-emerald-700">• {ev.label.split('·')[0]}:</span>{' '}
+                        <span className="font-semibold text-emerald-700">• {ev.label.split('·')[0]}:</span>{' '}
                         {project.envInputs?.[ev.id] || <span className="text-slate-400">미입력</span>}
                       </div>
                     ))}
@@ -331,27 +319,27 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 </div>
 
                 {/* Frame 2: 요구서 · 지침 · 인증 */}
-                <div className="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-sm space-y-2.5">
+                <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">
+                    <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500">
                       FRAME 02 · 요구서 & 법규·인증
                     </span>
-                    <span className="text-[11px] font-bold text-blue-700">{currentModel.code}</span>
+                    <span className="text-[11px] font-semibold text-blue-700">{currentModel.code}</span>
                   </div>
-                  <div className="text-xs font-bold text-slate-900">
+                  <div className="text-xs font-semibold text-slate-900">
                     {project.brief?.sourceName || `${currentModel.code} ${currentModel.title} (각론 기본)`}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {(project.brief?.certifications || ['건축법·주차장법 기준']).slice(0, 4).map((c) => (
                       <span
                         key={c}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 "
                       >
                         {c}
                       </span>
                     ))}
                   </div>
-                  <div className="space-y-1 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                  <div className="space-y-1 text-[11px] text-slate-600 pt-1 border-t border-black/[0.06]">
                     {(project.brief?.keyGuidelines || ['요구서/지침서 미첨부 — 1단계에서 샘플 또는 PDF 추가 가능'])
                       .slice(0, 2)
                       .map((g, i) => (
@@ -363,12 +351,12 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 </div>
 
                 {/* Frame 3: 스페이스 프로그램 비율 */}
-                <div className="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-sm space-y-2.5">
+                <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
+                    <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500">
                       FRAME 03 · 스페이스 프로그램
                     </span>
-                    <span className="text-[11px] font-mono font-bold text-slate-800">
+                    <span className="text-[11px] font-mono font-semibold text-slate-800">
                       연면적 {metrics.grossArea.toLocaleString()}㎡
                     </span>
                   </div>
@@ -390,7 +378,7 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                     {project.rooms.slice(0, 6).map((r) => (
                       <div
                         key={r.id}
-                        className="flex items-center justify-between bg-slate-50 px-2 py-1 rounded-lg border border-slate-100"
+                        className="flex items-center justify-between bg-black/[0.03] px-2 py-1 rounded-lg"
                       >
                         <span className="truncate font-semibold text-slate-700">{r.name}</span>
                         <span className="font-mono text-slate-500 ml-1 shrink-0">
@@ -407,27 +395,27 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 </div>
 
                 {/* Frame 4: 조닝 & 동선 전략 */}
-                <div className="bg-white rounded-2xl border-2 border-teal-200 p-4 shadow-sm space-y-2.5 flex flex-col justify-between">
+                <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift flex flex-col justify-between">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-teal-100 text-teal-800">
+                      <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500">
                         FRAME 04 · 조닝 & 동선 전략
                       </span>
                       <button
                         onClick={() => onChangeSubTab('zoning')}
-                        className="text-[11px] font-bold text-teal-700 hover:underline"
+                        className="text-[11px] font-semibold text-teal-700 hover:underline"
                       >
                         드래그 보드 열기 →
                       </button>
                     </div>
                     <div className="space-y-1.5 text-[11px] text-slate-700">
-                      <div className="bg-teal-50/60 p-2 rounded-lg">
+                      <div className="bg-emerald-50 p-2 rounded-lg">
                         <strong className="text-teal-900">수평:</strong> {project.zoning.horizontal}
                       </div>
-                      <div className="bg-slate-50 p-2 rounded-lg">
+                      <div className="bg-black/[0.03] p-2 rounded-lg">
                         <strong className="text-slate-900">수직:</strong> {project.zoning.vertical}
                       </div>
-                      <div className="bg-slate-50 p-2 rounded-lg line-clamp-2">
+                      <div className="bg-black/[0.03] p-2 rounded-lg line-clamp-2">
                         <strong className="text-slate-900">동선:</strong> {project.zoning.circulation}
                       </div>
                     </div>
@@ -435,38 +423,38 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 </div>
 
                 {/* Frame 5: 3D 매스 & 단선 CAD 평면 */}
-                <div className="bg-white rounded-2xl border-2 border-indigo-200 p-4 shadow-sm space-y-2.5 flex flex-col justify-between">
+                <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift flex flex-col justify-between">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">
+                      <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500">
                         FRAME 05 · 3D 매스 & 단선 평면
                       </span>
-                      <span className="text-[11px] font-mono font-bold text-indigo-700">
+                      <span className="text-[11px] font-mono font-semibold text-indigo-700">
                         {project.site.floorsAbove}F / H {metrics.maxHeight}m
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                      <div className="bg-black/[0.03] rounded-lg p-2">
                         <div className="text-slate-400 text-[10px]">이격 (전/측/북)</div>
-                        <div className="font-mono font-bold text-slate-800">
+                        <div className="font-mono font-semibold text-slate-800">
                           {currentMassing.frontSetback} / {currentMassing.sideSetback} / {currentMassing.rearSetback}m
                         </div>
                       </div>
-                      <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                      <div className="bg-black/[0.03] rounded-lg p-2">
                         <div className="text-slate-400 text-[10px]">포디엄 / 후퇴</div>
-                        <div className="font-mono font-bold text-slate-800">
+                        <div className="font-mono font-semibold text-slate-800">
                           {currentMassing.podiumFloors}F / {currentMassing.towerInset}m
                         </div>
                       </div>
-                      <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                      <div className="bg-black/[0.03] rounded-lg p-2">
                         <div className="text-slate-400 text-[10px]">정북 일조권 사선</div>
-                        <div className="font-bold text-orange-700">
+                        <div className="font-semibold text-orange-700">
                           {currentMassing.applySolarSetback ? '적용 중' : '해제'}
                         </div>
                       </div>
-                      <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                      <div className="bg-black/[0.03] rounded-lg p-2">
                         <div className="text-slate-400 text-[10px]">단선 평면 / 복도</div>
-                        <div className="font-bold text-slate-800">
+                        <div className="font-semibold text-slate-800">
                           {project.planLayoutType === 'single_loaded'
                             ? '편복도'
                             : project.planLayoutType === 'central_core'
@@ -480,13 +468,13 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => onChangeSubTab('massing')}
-                      className="flex-1 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 font-bold text-[11px] hover:bg-indigo-100"
+                      className="flex-1 py-1.5 rounded-full border border-black/[0.1] bg-white text-slate-700 font-medium text-[11px] hover:border-slate-400"
                     >
                       3D 매스 열기
                     </button>
                     <button
                       onClick={() => onChangeSubTab('plan')}
-                      className="flex-1 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800"
+                      className="flex-1 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] font-medium text-[11px] hover:bg-slate-800"
                     >
                       CAD 단선평면
                     </button>
@@ -494,23 +482,23 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 </div>
 
                 {/* Frame 6: 컨셉 & 스케치 포스트잇 */}
-                <div className="bg-amber-50/70 rounded-2xl border-2 border-violet-200 p-4 shadow-sm space-y-2.5">
+                <div className="bg-[#fbf6ef] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-2.5 lift">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 inline-flex items-center gap-1">
+                    <span className="text-[10.5px] font-mono font-medium tracking-[0.08em] uppercase text-slate-500 inline-flex items-center gap-1">
                       <Lightbulb className="w-3 h-3" /> FRAME 06 · 컨셉 & 스케치
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-slate-900 bg-white/80 rounded-xl p-2.5 border border-amber-200">
+                  <div className="text-xs font-semibold text-slate-900 bg-white/80 rounded-xl p-2.5 border border-black/[0.06]">
                     “{project.concept.conceptStatement || '핵심 컨셉 문장을 입력하세요'}”
                   </div>
                   {currentMassing.sketchImageDataUrl ? (
                     <img
                       src={currentMassing.sketchImageDataUrl}
                       alt="컨셉 스케치"
-                      className="w-full h-28 object-cover rounded-xl border border-slate-200 bg-white"
+                      className="w-full h-28 object-cover rounded-xl border border-black/[0.08] bg-white"
                     />
                   ) : (
-                    <div className="h-24 rounded-xl border border-dashed border-amber-300 bg-white/60 flex items-center justify-center text-[11px] text-slate-500 text-center px-3">
+                    <div className="h-24 rounded-xl border border-dashed border-black/[0.15] bg-white/60 flex items-center justify-center text-[11px] text-slate-500 text-center px-3">
                       1단계에서 손스케치 또는 내장 컨셉 보드를 선택하면 여기에 핀 고정됩니다.
                     </div>
                   )}
@@ -520,10 +508,10 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
           </div>
 
           {/* Alternative Branch Comparison Track (대안 A / B / C) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+          <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900">
                   대안 A / B / C 비교 트랙 ({(project.alternatives || []).length}개 저장됨)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -532,14 +520,14 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
               </div>
               <button
                 onClick={handleSaveAlternative}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold hover:bg-blue-100"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-black/[0.1] bg-white text-slate-700 text-xs font-medium hover:border-slate-400"
               >
                 <Plus className="w-3.5 h-3.5" /> 대안 스냅샷 추가
               </button>
             </div>
 
             {(project.alternatives || []).length === 0 ? (
-              <div className="text-xs text-slate-400 bg-slate-50 rounded-xl p-4 text-center border border-dashed border-slate-200">
+              <div className="text-xs text-slate-400 bg-black/[0.02] rounded-xl p-5 text-center border border-dashed border-black/[0.12]">
                 아직 저장된 비교 대안이 없습니다. 층수·이격·평면 유형을 바꿔가며 대안 A/B/C를 저장하고 한눈에 비교해 보세요.
               </div>
             ) : (
@@ -547,33 +535,33 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                 {(project.alternatives || []).map((alt) => (
                   <div
                     key={alt.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 hover:border-blue-300 transition"
+                    className="rounded-xl border border-black/[0.08] bg-white p-4 space-y-2 hover:border-slate-400 transition lift"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-blue-800">{alt.name}</span>
+                      <span className="text-[13px] font-semibold text-slate-900">{alt.name}</span>
                       <span className="text-[10px] text-slate-400">{alt.createdAt}</span>
                     </div>
                     <div className="text-[11px] text-slate-600 truncate">{alt.note}</div>
-                    <div className="grid grid-cols-3 gap-1 text-center text-[11px] bg-white rounded-lg p-1.5 border border-slate-100 font-mono">
+                    <div className="grid grid-cols-3 gap-1 text-center text-[11px] bg-white rounded-lg p-1.5 border border-black/[0.05] font-mono">
                       <div>
                         <div className="text-[9px] text-slate-400">층수</div>
-                        <div className="font-bold">{alt.floorsAbove}F</div>
+                        <div className="font-semibold">{alt.floorsAbove}F</div>
                       </div>
                       <div>
                         <div className="text-[9px] text-slate-400">건폐/용적</div>
-                        <div className="font-bold">
+                        <div className="font-semibold">
                           {alt.bcrPct}/{alt.farPct}%
                         </div>
                       </div>
                       <div>
                         <div className="text-[9px] text-slate-400">연면적</div>
-                        <div className="font-bold">{alt.grossArea.toLocaleString()}</div>
+                        <div className="font-semibold">{alt.grossArea.toLocaleString()}</div>
                       </div>
                     </div>
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => handleApplyAlternative(alt)}
-                        className="flex-1 inline-flex items-center justify-center gap-1 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold hover:bg-blue-700"
+                        className="flex-1 inline-flex items-center justify-center gap-1 py-1 rounded-lg bg-slate-900 text-[#f6f4f0] text-[11px] font-medium hover:bg-slate-800"
                       >
                         <Check className="w-3 h-3" /> 이 대안 적용
                       </button>
@@ -584,7 +572,7 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
                             alternatives: (p.alternatives || []).filter((x) => x.id !== alt.id),
                           }))
                         }
-                        className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-400 hover:text-rose-600"
+                        className="px-2 py-1 rounded-lg border border-black/[0.08] bg-white text-slate-400 hover:text-rose-600"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

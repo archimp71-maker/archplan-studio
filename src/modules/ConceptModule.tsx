@@ -60,7 +60,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Lightbulb className="w-5 h-5 text-blue-600" />
-            5. 컨셉 도출 · 디자인 요소 워크시트
+            컨셉 도출 · 디자인 요소 워크시트
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             더블 다이아몬드 7단계 · 컨셉 유형 6종 · Ching 어휘 번역 → 원칙 × 디자인 요소 추적성 매트릭스
@@ -76,7 +76,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
             <button
               key={id}
               onClick={() => setTab(id as typeof tab)}
-              className={`px-3 py-1.5 rounded-md transition ${tab === id ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`px-3 py-1.5 rounded-md transition ${tab === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
             >
               {label}
             </button>
@@ -156,7 +156,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
               <div className="text-sm font-bold text-slate-900">B. 디자인 원칙 (Principles)</div>
               <button
                 onClick={addPrinciple}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
               >
                 <Plus className="w-3.5 h-3.5" /> 원칙 추가
               </button>
@@ -226,7 +226,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
               </div>
               <button
                 onClick={addElement}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
               >
                 <Plus className="w-3.5 h-3.5" /> 요소 추가
               </button>
@@ -346,7 +346,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
       {tab === 'guide7' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(data.concept7.c || []).map((sec, i) => (
-            <div key={i} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+            <div key={i} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs">
               <h3 className="font-bold text-sm text-slate-900 pb-2 border-b border-slate-100">{sec.t}</h3>
               <div className="mt-3 space-y-2.5">
                 {(sec.c || []).map((st, j) => (
@@ -370,7 +370,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
       {tab === 'types6' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {(data.conceptTypes6.c || []).map((ct, i) => (
-            <div key={i} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+            <div key={i} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs">
               <h3 className="font-bold text-sm text-slate-900">{ct.t}</h3>
               {ct.d && (
                 <p className="text-xs text-blue-700 mt-1">
@@ -397,7 +397,7 @@ export const ConceptModule: React.FC<Props> = ({ mode, data, worksheet, onChange
       {tab === 'derivation6' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {(data.designDerivation6.c || []).map((st, i) => (
-            <div key={i} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+            <div key={i} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs">
               <h3 className="font-bold text-sm text-slate-900">{st.t}</h3>
               {st.d && (
                 <ul className="mt-2 space-y-1 text-xs text-slate-600 list-disc pl-4">

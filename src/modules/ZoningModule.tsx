@@ -192,7 +192,7 @@ export const ZoningModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Network className="w-5 h-5 text-blue-600" />
-            4. 비주얼 조닝 계획 (드래그 앤 드롭 · 도서 이론 가이드)
+            비주얼 조닝 계획 (드래그 앤 드롭 · 도서 이론 가이드)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {model.code} {model.title} — 코딩 없이 공간 블록을 마우스로 드래그해 수평·수직 조닝을 계획합니다
@@ -228,19 +228,19 @@ export const ZoningModule: React.FC<Props> = ({
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
             <button
               onClick={() => setTab('canvas')}
-              className={`px-2.5 py-1 rounded-md transition ${tab === 'canvas' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+              className={`px-2.5 py-1 rounded-md transition ${tab === 'canvas' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
             >
               수평 드래그 보드
             </button>
             <button
               onClick={() => setTab('vertical')}
-              className={`px-2.5 py-1 rounded-md transition ${tab === 'vertical' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+              className={`px-2.5 py-1 rounded-md transition ${tab === 'vertical' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
             >
               수직 층별 드래그
             </button>
             <button
               onClick={() => setTab('theory')}
-              className={`px-2.5 py-1 rounded-md transition ${tab === 'theory' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+              className={`px-2.5 py-1 rounded-md transition ${tab === 'theory' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
             >
               조닝 이론 · 도서 기준
             </button>
@@ -290,7 +290,7 @@ export const ZoningModule: React.FC<Props> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={addBlock}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
               >
                 <Plus className="w-3.5 h-3.5" /> 공간 블록 추가
               </button>

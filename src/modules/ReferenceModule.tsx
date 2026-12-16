@@ -172,7 +172,7 @@ export const ReferenceModule: React.FC<Props> = ({
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-blue-600" />
-              8. 로컬 레퍼런스 라이브러리 · 무드보드
+              로컬 레퍼런스 라이브러리 · 무드보드
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               내 PC에 47개 분류 폴더(8단계 × 5매체)를 1클릭 생성하고, 수집한 스케치·일러스트·CAD·포토샵 자료를 바로 열람·연동합니다.
@@ -181,7 +181,7 @@ export const ReferenceModule: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleInitFolders}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
             >
               <FolderPlus className="w-4 h-4" />
               47개 분류 폴더 자동 생성
@@ -296,7 +296,7 @@ export const ReferenceModule: React.FC<Props> = ({
           </button>
           <button
             onClick={() => openSearchSite('behance')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-700 text-white hover:bg-blue-800"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
           >
             Behance 포트폴리오 <ExternalLink className="w-3 h-3" />
           </button>
@@ -310,7 +310,7 @@ export const ReferenceModule: React.FC<Props> = ({
           <button
             onClick={handleImport}
             disabled={!isElectron}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" />
             현재 분류 폴더로 자료 가져오기
@@ -385,7 +385,7 @@ export const ReferenceModule: React.FC<Props> = ({
             return (
               <div
                 key={item.fullPath}
-                className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
+                className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
               >
                 {item.isImage ? (
                   <button

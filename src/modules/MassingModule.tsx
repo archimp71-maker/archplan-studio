@@ -99,7 +99,7 @@ export const MassingModule: React.FC<Props> = ({
   const drawingRef = useRef(false);
 
   const [sketchTool, setSketchTool] = useState<'pen' | 'eraser'>('pen');
-  const [penColor, setPenColor] = useState<string>('#1e293b');
+  const [penColor, setPenColor] = useState<string>('#1e1c1a');
   const [llmLoading, setLlmLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -173,7 +173,7 @@ export const MassingModule: React.FC<Props> = ({
     const height = 430;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f1f5f9');
+    scene.background = new THREE.Color('#f3f1ed');
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 1000);
     const span = Math.max(25, Math.sqrt(massGeometry.parcelArea) * 1.8);
@@ -198,7 +198,7 @@ export const MassingModule: React.FC<Props> = ({
     scene.add(dirLight);
 
     // Ground Grid
-    const grid = new THREE.GridHelper(Math.max(80, Math.round(span * 2.5)), 40, 0x94a3b8, 0xe2e8f0);
+    const grid = new THREE.GridHelper(Math.max(80, Math.round(span * 2.5)), 40, 0xc9c3ba, 0xe7e3dc);
     scene.add(grid);
 
     // Helper: create flat polygon line on ground
@@ -217,16 +217,16 @@ export const MassingModule: React.FC<Props> = ({
       pGeo.rotateX(-Math.PI / 2);
       const pMesh = new THREE.Mesh(
         pGeo,
-        new THREE.MeshBasicMaterial({ color: 0xdbeafe, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+        new THREE.MeshBasicMaterial({ color: 0xe8e4dc, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
       );
       pMesh.position.y = 0.02;
       scene.add(pMesh);
-      scene.add(makePolyLine(parcel, 0.06, 0x1d4ed8));
+      scene.add(makePolyLine(parcel, 0.06, 0x46423e));
     }
 
     // Setback footprint outline
     if (massGeometry.baseFootprint.length >= 3) {
-      scene.add(makePolyLine(massGeometry.baseFootprint, 0.1, 0x15803d));
+      scene.add(makePolyLine(massGeometry.baseFootprint, 0.1, 0x4a6846));
     }
 
     // Extrude each floor as a crisp architectural slab + volume
@@ -243,11 +243,11 @@ export const MassingModule: React.FC<Props> = ({
       extrudeGeo.rotateX(-Math.PI / 2);
 
       const mat = new THREE.MeshStandardMaterial({
-        color: fl.isPodium ? 0x3b82f6 : 0x60a5fa,
-        roughness: 0.45,
-        metalness: 0.05,
+        color: fl.isPodium ? 0xb9c9cc : 0xefebe4,
+        roughness: 0.85,
+        metalness: 0.0,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.96,
       });
       const mesh = new THREE.Mesh(extrudeGeo, mat);
       mesh.position.y = fl.y0;
@@ -255,13 +255,13 @@ export const MassingModule: React.FC<Props> = ({
 
       // Crisp wireframe edge per floor
       const edges = new THREE.EdgesGeometry(extrudeGeo);
-      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x1e3a8a }));
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2e2b28 }));
       line.position.y = fl.y0;
       scene.add(line);
 
       // Slight tint variation on top roof
       if (idx === massGeometry.floors.length - 1) {
-        scene.add(makePolyLine(fl.pts, fl.y1, 0x0f172a));
+        scene.add(makePolyLine(fl.pts, fl.y1, 0x1e1c1a));
       }
     });
 
@@ -279,7 +279,7 @@ export const MassingModule: React.FC<Props> = ({
       const slopeLen = Math.hypot(dz, dy);
       const planeGeo = new THREE.PlaneGeometry(planeW, slopeLen);
       const planeMat = new THREE.MeshBasicMaterial({
-        color: 0xf97316,
+        color: 0xcd9458,
         transparent: true,
         opacity: 0.22,
         side: THREE.DoubleSide,
@@ -415,13 +415,13 @@ export const MassingModule: React.FC<Props> = ({
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
               <button
                 onClick={() => setViewTab('plan')}
-                className={`px-3 py-1.5 rounded-md transition ${viewTab === 'plan' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+                className={`px-3 py-1.5 rounded-md transition ${viewTab === 'plan' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
               >
                 단선 계획평면 (CAD DXF)
               </button>
               <button
                 onClick={() => setViewTab('3d')}
-                className={`px-3 py-1.5 rounded-md transition ${viewTab === '3d' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+                className={`px-3 py-1.5 rounded-md transition ${viewTab === '3d' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
               >
                 3D 법규 매스 · 스케치
               </button>
@@ -563,7 +563,7 @@ export const MassingModule: React.FC<Props> = ({
             <button
               onClick={handleLlmDesignDev}
               disabled={llmLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-50"
             >
               <Cpu className="w-3.5 h-3.5" />
               {llmLoading ? '로컬 LLM 분석 중...' : '로컬 LLM 디자인 발전 제안'}

@@ -304,7 +304,7 @@ export const MindmapExportModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <GitBranch className="w-5 h-5 text-blue-600" />
-            8. 로컬 LLM (오프라인 AI) · 마인드맵 · 보고서 내보내기
+            로컬 LLM (오프라인 AI) · 마인드맵 · 보고서 내보내기
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             내 PC 독립 실행 로컬 LLM(Ollama/LM Studio) 연동 · 10가지 통합 마인드맵 · Excel/PDF 보고서 출력
@@ -313,19 +313,19 @@ export const MindmapExportModule: React.FC<Props> = ({
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
           <button
             onClick={() => setTab('export')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'export' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'export' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             실무 보고서 · 내보내기
           </button>
           <button
             onClick={() => setTab('llm')}
-            className={`px-3 py-1.5 rounded-md transition inline-flex items-center gap-1 ${tab === 'llm' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+            className={`px-3 py-1.5 rounded-md transition inline-flex items-center gap-1 ${tab === 'llm' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             <Cpu className="w-3.5 h-3.5" /> 로컬 LLM 설정·비서
           </button>
           <button
             onClick={() => setTab('mindmap')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'mindmap' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'mindmap' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             통합 마인드맵 (10가지)
           </button>
@@ -355,7 +355,7 @@ export const MindmapExportModule: React.FC<Props> = ({
               <button
                 onClick={checkLlm}
                 disabled={llmBusy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${llmBusy ? 'animate-spin' : ''}`} />
                 로컬 LLM 연결 확인
@@ -443,7 +443,7 @@ export const MindmapExportModule: React.FC<Props> = ({
             <button
               onClick={askLocalLlm}
               disabled={llmBusy}
-              className="px-4 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="px-4 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-50"
             >
               {llmBusy ? '로컬 LLM 추론 중...' : '로컬 LLM에 종합 검토 요청'}
             </button>
@@ -514,7 +514,7 @@ export const MindmapExportModule: React.FC<Props> = ({
           </div>
 
           {/* Printable A4 Report Preview */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-6 sm:p-8 shadow-xs space-y-6">
             <div className="border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <div className="text-xs font-bold text-blue-700 tracking-wider uppercase">Architectural Planning Report</div>
@@ -644,7 +644,7 @@ export const MindmapExportModule: React.FC<Props> = ({
 
       {tab === 'mindmap' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="lg:col-span-2 bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs space-y-3">
             <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-100">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -665,7 +665,7 @@ export const MindmapExportModule: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs h-fit sticky top-4 space-y-3">
+          <div className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs h-fit sticky top-4 space-y-3">
             <div className="text-[11px] text-slate-500">{selectedNode.path.join(' › ')}</div>
             <h3 className="text-base font-bold text-slate-900">{selectedNode.node.t}</h3>
             {selectedNode.node.d ? (

@@ -108,16 +108,17 @@ export const DesignChatDrawer: React.FC<Props> = ({
   };
 
   return (
-    <aside className="no-print w-full lg:w-[370px] xl:w-[400px] shrink-0 bg-white border-l border-slate-200 flex flex-col h-[calc(100vh-56px)] sticky top-[56px] shadow-lg z-10">
+    <aside className="no-print w-full lg:w-[370px] xl:w-[400px] shrink-0 bg-[#fdfcfa] border-l border-black/[0.07] flex flex-col h-[calc(100vh-60px)] sticky top-[60px] z-10 animate-fade">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+      <div className="px-5 py-4 border-b border-black/[0.07] flex items-center justify-between">
         <div className="min-w-0">
-          <div className="text-xs font-extrabold flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            대화형 로컬 AI 디자인 디벨로퍼
+          <div className="text-[14px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
+            디자인 대화
           </div>
-          <div className="text-[10px] text-slate-300 mt-0.5 flex items-center gap-1.5">
-            <Cpu className="w-3 h-3 text-emerald-400" />
+          <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <Cpu className="w-3 h-3 hidden" />
             {ollamaStatus === 'connected'
               ? `100% 로컬 Ollama 연결됨 (${ollamaModel})`
               : '100% 오프라인 내장 AGI 엔진 (외부 전송 없음)'}
@@ -127,7 +128,7 @@ export const DesignChatDrawer: React.FC<Props> = ({
           {history.length > 0 && (
             <button
               onClick={onClearHistory}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              className="p-1.5 rounded-full text-slate-400 hover:text-slate-900 hover:bg-black/[0.05]"
               title="대화 기록 비우기"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -135,7 +136,7 @@ export const DesignChatDrawer: React.FC<Props> = ({
           )}
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1.5 rounded-full text-slate-400 hover:text-slate-900 hover:bg-black/[0.05]"
             title="닫기"
           >
             <X className="w-4 h-4" />
@@ -144,13 +145,13 @@ export const DesignChatDrawer: React.FC<Props> = ({
       </div>
 
       {/* Quick Prompts */}
-      <div className="px-3 py-2 border-b border-slate-100 bg-slate-50 flex flex-wrap gap-1.5">
+      <div className="px-4 py-3 border-b border-black/[0.06] flex flex-wrap gap-1.5">
         {QUICK_PROMPTS.map((q) => (
           <button
             key={q}
             onClick={() => handleSend(q)}
             disabled={busy}
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:text-blue-700 transition disabled:opacity-40"
+            className="text-[11.5px] font-medium px-3 py-1 rounded-full bg-white border border-black/[0.09] text-slate-600 hover:border-slate-400 hover:text-slate-900 transition disabled:opacity-40"
           >
             {q}
           </button>
@@ -158,14 +159,14 @@ export const DesignChatDrawer: React.FC<Props> = ({
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/40">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-[#f6f4f0]/60">
         {history.length === 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-2 shadow-2xs">
-            <div className="font-bold text-slate-900">대화형 설계 어시스턴트 (100% 로컬 B안)</div>
+          <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 text-xs text-slate-600 space-y-2.5 shadow-xs">
+            <div className="font-semibold text-[13px] text-slate-900">대화형 설계 어시스턴트 · 100% 로컬</div>
             <p className="leading-relaxed">
               자연어로 지시하면 <strong>3D 매스·이격·단선 CAD 평면·스페이스 프로그램·대안 A/B/C</strong>가 실시간 반영됩니다.
             </p>
-            <div className="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-slate-100">
+            <div className="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-black/[0.06]">
               <div>• “지상 5층으로 올리고 상층 후퇴 3m 대안 B 생성”</div>
               <div>• “편복도형으로 변경하고 복도폭 2.8m”</div>
               <div>• “북카페 120㎡ 추가” / “연면적 2500으로 조정”</div>
@@ -180,10 +181,10 @@ export const DesignChatDrawer: React.FC<Props> = ({
             className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
-              className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap shadow-2xs ${
+              className={`max-w-[92%] rounded-2xl px-4 py-3 text-[12.5px] leading-relaxed whitespace-pre-wrap ${
                 m.role === 'user'
-                  ? 'bg-blue-600 text-white rounded-br-sm'
-                  : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+                  ? 'bg-slate-900 text-[#f6f4f0] rounded-br-sm'
+                  : 'bg-white border border-black/[0.07] text-slate-700 rounded-bl-sm shadow-xs'
               }`}
             >
               {m.actionsApplied && m.actionsApplied.length > 0 && (
@@ -191,7 +192,7 @@ export const DesignChatDrawer: React.FC<Props> = ({
                   {m.actionsApplied.map((act, i) => (
                     <span
                       key={i}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10.5px] font-medium"
                     >
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {act}
                     </span>
@@ -202,7 +203,7 @@ export const DesignChatDrawer: React.FC<Props> = ({
                 {m.text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, idx) => {
                   if (part.startsWith('**') && part.endsWith('**')) {
                     return (
-                      <strong key={idx} className="font-bold text-slate-900">
+                      <strong key={idx} className="font-semibold text-slate-900">
                         {part.slice(2, -2)}
                       </strong>
                     );
@@ -211,7 +212,7 @@ export const DesignChatDrawer: React.FC<Props> = ({
                     return (
                       <code
                         key={idx}
-                        className="px-1 py-0.5 rounded bg-slate-100 text-indigo-700 font-mono text-[11px]"
+                        className="px-1 py-0.5 rounded bg-black/[0.05] text-slate-800 font-mono text-[11px]"
                       >
                         {part.slice(1, -1)}
                       </code>
@@ -221,11 +222,11 @@ export const DesignChatDrawer: React.FC<Props> = ({
                 })}
               </div>
               {m.citations && m.citations.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t border-black/[0.06]">
                   {m.citations.map((c, i) => (
                     <span
                       key={i}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-semibold"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10.5px] font-medium"
                     >
                       <BookOpen className="w-2.5 h-2.5" /> {c}
                     </span>
@@ -237,15 +238,15 @@ export const DesignChatDrawer: React.FC<Props> = ({
           </div>
         ))}
         {busy && (
-          <div className="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl px-3 py-2 inline-block">
+          <div className="text-xs text-slate-500 bg-white border border-black/[0.07] rounded-full px-3.5 py-2 inline-block animate-pulse">
             실시간 모델 반영 및 검토 중…
           </div>
         )}
       </div>
 
       {/* Composer */}
-      <div className="p-3 border-t border-slate-200 bg-white">
-        <div className="flex items-center gap-2">
+      <div className="p-4 border-t border-black/[0.07]">
+        <div className="flex items-center gap-2 bg-white rounded-full border border-black/[0.1] pl-4 pr-1.5 py-1.5 shadow-xs focus-within:border-slate-400">
           <input
             type="text"
             value={input}
@@ -257,12 +258,12 @@ export const DesignChatDrawer: React.FC<Props> = ({
               }
             }}
             placeholder="예: 5층 중정 테라스 대안 B 생성, 모의 심사..."
-            className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-blue-500"
+            className="flex-1 bg-transparent text-[12.5px] focus:outline-none !shadow-none"
           />
           <button
             onClick={() => handleSend()}
             disabled={busy || !input.trim()}
-            className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 transition"
+            className="p-2 rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-40 transition"
           >
             <Send className="w-4 h-4" />
           </button>

@@ -200,98 +200,110 @@ export default function App() {
     project.rooms.reduce((a, r) => a + r.qty * r.unitArea, 0) * project.grossingFactor
   );
 
+  const activeIndex = STEPS.findIndex((s) => s.id === activeStep);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Clean Top Stepper Header */}
-      <header className="no-print sticky top-0 z-20 h-14 bg-slate-900 text-white border-b border-slate-800 px-4 flex items-center justify-between gap-3">
-        {/* Left: Brand & Project Title */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-white" />
+    <div className="min-h-screen flex flex-col text-slate-900">
+      {/* Atelier header — quiet paper bar, hairline divider, numbered stepper */}
+      <header className="no-print sticky top-0 z-20 h-[60px] bg-[#fdfcfa]/85 backdrop-blur-md border-b border-black/[0.07] px-5 flex items-center justify-between gap-4">
+        {/* Left: Brand mark & project title */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-[9px] bg-slate-900 flex items-center justify-center shrink-0 shadow-xs">
+            <Compass className="w-[18px] h-[18px] text-[#f6f4f0]" strokeWidth={1.6} />
           </div>
-          <div className="hidden sm:block shrink-0">
-            <div className="font-extrabold text-xs tracking-tight leading-none">
-              ArchPlan AGI <span className="text-[10px] font-bold text-emerald-300 ml-0.5">v3.0</span>
+          <div className="hidden sm:block shrink-0 leading-none">
+            <div className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
+              ArchPlan <span className="font-normal text-slate-500">Studio</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">100% 로컬 · 맞춤형 건축계획</div>
+            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.1 · Local AGI</div>
           </div>
+          <span className="hidden sm:block w-px h-6 bg-black/[0.08] mx-1" />
           <input
             type="text"
             value={project.projectName}
             onChange={(e) => setProject((p) => ({ ...p, projectName: e.target.value }))}
             placeholder="프로젝트명"
-            className="ml-1 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 w-36 md:w-44 focus:outline-none focus:border-blue-400 font-semibold truncate"
+            className="px-2 py-1 rounded-md bg-transparent border border-transparent hover:border-black/[0.08] text-[13px] text-slate-800 placeholder-slate-400 w-36 md:w-48 focus:outline-none focus:bg-white focus:border-slate-300 font-medium truncate"
           />
         </div>
 
-        {/* Center: 4-Step Adaptive Flow */}
-        <nav className="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl overflow-x-auto">
-          {STEPS.map((st) => {
-            const Icon = st.icon;
+        {/* Center: 4-step adaptive flow with progress line */}
+        <nav className="flex items-center overflow-x-auto" aria-label="작업 단계">
+          {STEPS.map((st, i) => {
             const active = activeStep === st.id;
+            const done = i < activeIndex;
             return (
-              <button
-                key={st.id}
-                onClick={() => {
-                  setActiveStep(st.id);
-                  if (st.id === 'design' && !chatOpen) setChatOpen(true);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                  active
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
-                }`}
-              >
-                <span
-                  className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-extrabold ${
-                    active ? 'bg-white text-blue-700' : 'bg-slate-700 text-slate-300'
+              <React.Fragment key={st.id}>
+                {i > 0 && (
+                  <span
+                    className={`hidden md:block w-6 lg:w-10 h-px mx-1 ${
+                      i <= activeIndex ? 'bg-slate-700' : 'bg-black/[0.1]'
+                    }`}
+                  />
+                )}
+                <button
+                  onClick={() => {
+                    setActiveStep(st.id);
+                    if (st.id === 'design' && !chatOpen) setChatOpen(true);
+                  }}
+                  aria-current={active ? 'step' : undefined}
+                  className={`group inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full text-[12.5px] whitespace-nowrap ${
+                    active ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-800 font-medium'
                   }`}
                 >
-                  {st.num}
-                </span>
-                <Icon className="w-3.5 h-3.5 hidden md:block" />
-                <span>{st.label}</span>
-              </button>
+                  <span
+                    className={`w-[22px] h-[22px] rounded-full text-[10.5px] font-mono flex items-center justify-center transition ${
+                      active
+                        ? 'bg-slate-900 text-[#f6f4f0]'
+                        : done
+                        ? 'bg-slate-200 text-slate-700'
+                        : 'border border-black/[0.14] text-slate-500 group-hover:border-slate-400'
+                    }`}
+                  >
+                    {st.num}
+                  </span>
+                  <span>{st.label}</span>
+                </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
-        {/* Right: On-demand Reference Encyclopedia & Local AI Chat Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden xl:flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-            <span className="font-bold text-blue-300">{currentModel.code}</span>
-            <span>·</span>
-            <span className="font-mono">{Math.round(project.site.siteArea).toLocaleString()}㎡</span>
-            <span>·</span>
-            <span className="font-mono">{grossArea.toLocaleString()}㎡</span>
+        {/* Right: project summary · encyclopedia · local AI chat */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-500 pr-2 mr-1 border-r border-black/[0.07]">
+            <span className="font-semibold text-slate-800">{currentModel.code}</span>
+            <span className="font-mono">대지 {Math.round(project.site.siteArea).toLocaleString()}㎡</span>
+            <span className="font-mono">연면적 {grossArea.toLocaleString()}㎡</span>
           </div>
 
           <button
             onClick={() => setDictOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-black/[0.04] text-[12.5px] font-medium text-slate-600 hover:text-slate-900"
             title="건축계획 각론 · 30단계 · 164개 건축유형 · 컨셉 워크시트"
           >
-            <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.8} />
             <span className="hidden sm:inline">각론·사전</span>
           </button>
 
           <button
             onClick={() => setChatOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-medium ${
               chatOpen
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                ? 'bg-slate-900 text-[#f6f4f0] shadow-xs'
+                : 'bg-white text-slate-800 border border-black/[0.1] hover:border-slate-400 shadow-2xs'
             }`}
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.8} />
             <span>AI 대화</span>
+            <span className={`w-1.5 h-1.5 rounded-full ${chatOpen ? 'bg-emerald-300' : 'bg-emerald-500'}`} />
           </button>
         </div>
       </header>
 
       {/* Main Content + Right Local Conversational AI Drawer */}
       <div className="flex-1 flex flex-col lg:flex-row">
-        <main className="flex-1 p-4 sm:p-5 max-w-6xl w-full mx-auto min-w-0">
+        <main key={activeStep} className="flex-1 px-4 sm:px-8 py-6 max-w-6xl w-full mx-auto min-w-0 animate-rise">
           {activeStep === 'input' && (
             <StudioInputStep
               project={project}
@@ -339,21 +351,27 @@ export default function App() {
           )}
 
           {activeStep === 'output' && (
-            <div className="space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <div className="space-y-5">
+              <div>
+                <div className="eyebrow">Step 04 · Output & Library</div>
+                <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-slate-900 mt-1.5">
+                  출력 · 자료실
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+                <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full text-[12.5px] font-medium">
                   <button
                     onClick={() => setOutputSubTab('export')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
-                      outputSubTab === 'export' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
+                    className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full transition ${
+                      outputSubTab === 'export' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <Download className="w-3.5 h-3.5" /> 보고서 출력 · 마인드맵 · 로컬 Ollama
                   </button>
                   <button
                     onClick={() => setOutputSubTab('reference')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
-                      outputSubTab === 'reference' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
+                    className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full transition ${
+                      outputSubTab === 'reference' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <ImageIcon className="w-3.5 h-3.5" /> 건축 컨셉 자료실 · 내 PC 폴더 연동
@@ -407,35 +425,35 @@ export default function App() {
 
       {/* On-Demand Encyclopedia Drawer / Modal (📚 각론·사전) */}
       {dictOpen && (
-        <div className="no-print fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-slate-50 w-full max-w-6xl h-[88vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm animate-fade flex items-center justify-center p-4">
+          <div className="bg-[#f6f4f0] w-full max-w-6xl h-[88vh] rounded-3xl shadow-2xl border border-black/[0.08] flex animate-rise flex-col overflow-hidden">
+            <div className="bg-[#fdfcfa] border-b border-black/[0.07] px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="font-extrabold text-sm flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-amber-400" />
+                <div className="font-semibold text-[14px] tracking-[-0.015em] text-slate-900 flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-slate-500" strokeWidth={1.8} />
                   건축계획 각론 · 사전 (필요할 때만 열어 참고)
                 </div>
-                <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-lg text-xs font-bold">
+                <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full text-[12px] font-medium">
                   <button
                     onClick={() => setDictTab('taxonomy')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md ${
-                      dictTab === 'taxonomy' ? 'bg-blue-600 text-white' : 'text-slate-300'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full transition ${
+                      dictTab === 'taxonomy' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <Building2 className="w-3.5 h-3.5" /> 164개 건축유형
                   </button>
                   <button
                     onClick={() => setDictTab('process')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md ${
-                      dictTab === 'process' ? 'bg-blue-600 text-white' : 'text-slate-300'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full transition ${
+                      dictTab === 'process' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <ClipboardCheck className="w-3.5 h-3.5" /> 30단계 프로세스
                   </button>
                   <button
                     onClick={() => setDictTab('concept')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md ${
-                      dictTab === 'concept' ? 'bg-blue-600 text-white' : 'text-slate-300'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full transition ${
+                      dictTab === 'concept' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <Lightbulb className="w-3.5 h-3.5" /> 컨셉 7단계 워크시트
@@ -446,13 +464,13 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setMode((m) => (m === 'study' ? 'practice' : 'study'))}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                  className="px-3 py-1 rounded-full border border-black/[0.1] text-[11.5px] font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900"
                 >
                   현재 모드: {mode === 'study' ? '스터디' : '설계 실무'}
                 </button>
                 <button
                   onClick={() => setDictOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+                  className="p-1.5 rounded-full text-slate-500 hover:text-slate-900 hover:bg-black/[0.05]"
                 >
                   <X className="w-5 h-5" />
                 </button>

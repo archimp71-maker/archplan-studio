@@ -46,7 +46,7 @@ export const ProcessModule: React.FC<Props> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <ClipboardCheck className="w-5 h-5 text-blue-600" />
-            1. 통합 건축계획 프로세스 가이드 {mode === 'practice' ? '& 체크리스트' : '(스터디)'}
+            통합 건축계획 프로세스 가이드 {mode === 'practice' ? '& 체크리스트' : '(스터디)'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             국내외 8개 기준 비교 · 6그룹 30단계 마스터 프로세스 · 7단계 개념 위계
@@ -55,19 +55,19 @@ export const ProcessModule: React.FC<Props> = ({
         <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-medium">
           <button
             onClick={() => setTab('master30')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'master30' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'master30' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
           >
             6그룹 30단계
           </button>
           <button
             onClick={() => setTab('research')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'research' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'research' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
           >
             국내외 8개 기준
           </button>
           <button
             onClick={() => setTab('hierarchy')}
-            className={`px-3 py-1.5 rounded-md transition ${tab === 'hierarchy' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`px-3 py-1.5 rounded-md transition ${tab === 'hierarchy' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
           >
             개념 위계 7종
           </button>
@@ -100,7 +100,7 @@ export const ProcessModule: React.FC<Props> = ({
               const steps = g.c || [];
               const gDone = steps.filter((_, si) => stepChecks[`${gi}-${si}`]).length;
               return (
-                <div key={gi} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                <div key={gi} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] overflow-hidden shadow-xs">
                   <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <div>
                       <h3 className="font-bold text-slate-800 text-sm">{g.t}</h3>
@@ -176,7 +176,7 @@ export const ProcessModule: React.FC<Props> = ({
       {tab === 'research' && (
         <div className="space-y-4">
           {(data.research.c || []).map((section, idx) => (
-            <div key={idx} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+            <div key={idx} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs">
               <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-blue-600" />
                 {section.t}
@@ -204,7 +204,7 @@ export const ProcessModule: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(data.hierarchy7.c || []).map((grp, idx) => (
-              <div key={idx} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+              <div key={idx} className="bg-[#fdfcfa] rounded-xl border border-black/[0.07] p-4 shadow-xs">
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2 pb-2 border-b border-slate-100">
                   <Layers className="w-4 h-4 text-indigo-600" />
                   {grp.t}
