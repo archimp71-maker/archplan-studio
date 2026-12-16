@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan Studio v3.2 — 디자인 스터디 · SketchUp/CAD/Revit 연동',
+    title: 'ArchPlan Studio v3.3 — 내장 AI 스케치 사례분석 · SketchUp/CAD/Revit 연동',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

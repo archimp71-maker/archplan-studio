@@ -24,11 +24,11 @@ interface Props {
 }
 
 const QUICK_PROMPTS = [
+  '스케치 사례분석 · 설계 제언',
   '5층 테라스형 대안 B 생성',
   '스케치업에 대지·매스·조닝 보내줘',
   '편복도형으로 변경하고 복도폭 2.8m',
   '설계공모 모의 심사 해줘',
-  '3D 연동 상태 확인',
 ];
 
 export const DesignChatDrawer: React.FC<Props> = ({
@@ -162,14 +162,15 @@ export const DesignChatDrawer: React.FC<Props> = ({
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-[#f6f4f0]/60">
         {history.length === 0 && (
           <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 text-xs text-slate-600 space-y-2.5 shadow-xs">
-            <div className="font-semibold text-[13px] text-slate-900">대화형 설계 어시스턴트 · 100% 로컬</div>
+            <div className="font-semibold text-[13px] text-slate-900">대화형 설계 어시스턴트 · Ollama 없어도 작동</div>
             <p className="leading-relaxed">
-              자연어로 지시하면 <strong>3D 매스·이격·단선 CAD 평면·스페이스 프로그램·대안 A/B/C</strong>가 실시간 반영됩니다.
+              별도 AI 설치나 구독 없이 <strong>스케치 사례분석·설계 제언·3D 매스·단선 평면·대안 A/B/C·3D(SketchUp/CAD/Revit) 전송</strong>이 바로 동작합니다.
             </p>
             <div className="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-black/[0.06]">
+              <div>• “스케치 사례분석 · 설계 제언”</div>
               <div>• “지상 5층으로 올리고 상층 후퇴 3m 대안 B 생성”</div>
+              <div>• “스케치업에 대지·매스·조닝 보내줘”</div>
               <div>• “편복도형으로 변경하고 복도폭 2.8m”</div>
-              <div>• “북카페 120㎡ 추가” / “연면적 2500으로 조정”</div>
               <div>• “설계공모 모의 심사 해줘”</div>
             </div>
           </div>

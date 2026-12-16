@@ -1,8 +1,8 @@
 {
   "name": "archplan-studio",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "author": "ArchPlan Studio",
-  "description": "맞춤형 건축계획 · 스케치 벡터 디자인 스터디 · SketchUp/CAD/Revit 로컬 연동 (ArchPlan Studio)",
+  "description": "맞춤형 건축계획 · 내장 AI 스케치 사례분석/제언 · SketchUp/CAD/Revit 로컬 연동 (ArchPlan Studio)",
   "main": "electron/main.cjs",
   "homepage": "./",
   "scripts": {

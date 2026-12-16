@@ -16,6 +16,11 @@ import {
   Box,
   Compass,
   PenTool,
+  BookOpen,
+  Lightbulb,
+  AlertTriangle,
+  ArrowUpRight,
+  Cpu,
 } from 'lucide-react';
 import {
   BridgeHost,
@@ -47,6 +52,13 @@ import {
 } from '../utils/bridgeScene';
 import { computePolygonArea, createRectParcel } from '../utils/cadastralVector';
 import { runLocalLlm } from '../utils/localLlm';
+import {
+  DesignSuggestion,
+  PrecedentCase,
+  applyPrecedentPreset,
+  buildAlternativeSnapshotFromProject,
+  runBuiltinSketchAdvisor,
+} from '../utils/sketchAdvisor';
 
 interface Props {
   project: ProjectState;
@@ -379,6 +391,38 @@ export const DesignStudyModule: React.FC<Props> = ({
     for (const p of active.paths) c[p.role] = (c[p.role] || 0) + 1;
     return c;
   }, [active]);
+
+  const advice = useMemo(
+    () => runBuiltinSketchAdvisor(active, project, currentModel, currentMassing),
+    [active, project, currentModel, currentMassing]
+  );
+
+  const handleApplyPrecedent = (prec: PrecedentCase) => {
+    const patch = applyPrecedentPreset(prec, project, currentMassing);
+    onUpdateProject((p) => {
+      const nextMass = patch.massing || p.massing || currentMassing;
+      const merged: ProjectState = { ...p, ...patch, massing: nextMass };
+      const alt = buildAlternativeSnapshotFromProject(merged, nextMass, prec.name.slice(0, 10));
+      return { ...merged, alternatives: [...(p.alternatives || []), alt] };
+    });
+    setStatusMsg(`「${prec.name}」 전략을 3D 매스·평면에 반영하고 대안 스냅샷으로 저장했습니다.`);
+  };
+
+  const handleRunSuggestion = async (sug: DesignSuggestion) => {
+    if (sug.actionType === 'patch' && sug.patch) {
+      const patch = sug.patch(project, currentMassing);
+      onUpdateProject((p) => ({ ...p, ...patch }));
+      setStatusMsg(`제언 반영 완료: ${sug.actionLabel || sug.title}`);
+    } else if (sug.actionType === 'save_alt') {
+      onUpdateProject((p) => {
+        const alt = buildAlternativeSnapshotFromProject(p, p.massing || currentMassing, '스케치 대안');
+        return { ...p, alternatives: [...(p.alternatives || []), alt] };
+      });
+      setStatusMsg('현재 스케치·매스 조건을 대안 스냅샷으로 저장했습니다.');
+    } else if (sug.actionType === 'push_3d') {
+      await onPushToHost(sug.pushHost || 'all', ['site', 'mass', 'study']);
+    }
+  };
 
   const connectedHosts = (['sketchup', 'cad', 'revit'] as BridgeHost[]).filter(
     (h) => bridgeStatus?.hosts?.[h]?.connected
@@ -881,31 +925,202 @@ export const DesignStudyModule: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* Optional local Ollama vision reading */}
+            {/* Built-in AI status + optional Ollama vision reading */}
             <div className="surface p-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-900">로컬 Ollama 스케치 해석 (선택)</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900 flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5 text-emerald-600" /> 내장 AI 분석 활성
+                </span>
                 <button
                   onClick={handleLocalVisionRead}
                   disabled={aiBusy}
-                  className="px-2.5 py-1 rounded-full bg-white border border-black/[0.1] text-[11px] font-medium text-slate-700 hover:border-slate-400 disabled:opacity-40"
+                  className="px-2.5 py-1 rounded-full bg-white border border-black/[0.1] text-[11px] font-medium text-slate-600 hover:border-slate-400 disabled:opacity-40"
+                  title="PC에 Ollama 비전 모델이 설치되어 있을 때만 추가 해석"
                 >
-                  {aiBusy ? '해석 중...' : '읽어보기'}
+                  {aiBusy ? 'Ollama 해석 중...' : '+ Ollama 심화(선택)'}
                 </button>
               </div>
-              {active.aiReading ? (
-                <p className="text-[11.5px] text-slate-700 leading-relaxed whitespace-pre-wrap bg-[#f6f4f0] rounded-xl p-2.5">
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Ollama 설치·구독 없이 아래에서 <strong>배치 판독 · 유사 건축 사례분석 · 실행형 설계 제언</strong>이 자동 갱신됩니다.
+              </p>
+              {active.aiReading && (
+                <div className="text-[11.5px] text-slate-700 leading-relaxed whitespace-pre-wrap bg-[#f6f4f0] rounded-xl p-2.5 border border-black/[0.06]">
+                  <div className="text-[10px] font-semibold text-slate-500 mb-1">로컬 Ollama 비전 보충 해석</div>
                   {active.aiReading}
-                </p>
-              ) : (
-                <p className="text-[11px] text-slate-500">
-                  로컬 Ollama 비전 모델(예: `qwen2.5vl`, `llava`)이 켜져 있으면 스케치의 공간 의도를 요약합니다. (100% 오프라인)
-                </p>
+                </div>
               )}
             </div>
           </div>
         </div>
       )}
+
+      {/* BUILT-IN OFFLINE AI: SKETCH DIAGNOSIS + ARCHITECTURAL PRECEDENT ANALYSIS + DESIGN ADVICE */}
+      <section className="surface p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <BookOpen className="w-4 h-4 text-slate-800" strokeWidth={1.8} />
+              <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900">
+                내장 AI 스케치 사례분석 · 설계 제언
+              </h3>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                100% 내장 · Ollama 없이 즉시 작동
+              </span>
+            </div>
+            <p className="text-[12px] text-slate-500 mt-1">
+              {advice.diagnosis.partiReason}
+            </p>
+          </div>
+          <div className="text-right text-[11px] text-slate-500">
+            <div className="font-semibold text-slate-800">{advice.diagnosis.partiLabel}</div>
+            <div>{advice.diagnosis.orientationLabel}</div>
+          </div>
+        </div>
+
+        {/* Diagnosis metrics strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="rounded-xl bg-[#f6f4f0] border border-black/[0.06] px-3.5 py-2.5">
+            <div className="text-[10.5px] text-slate-500">판독 배치 유형</div>
+            <div className="font-semibold text-slate-900 mt-0.5 truncate">
+              {advice.diagnosis.partiLabel.split(' (')[0]}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#f6f4f0] border border-black/[0.06] px-3.5 py-2.5">
+            <div className="text-[10.5px] text-slate-500">추정 건폐율 (법정 {project.site.bcrLimit}%)</div>
+            <div
+              className={`font-mono font-semibold mt-0.5 ${
+                advice.diagnosis.bcrStatus === 'over'
+                  ? 'text-rose-700'
+                  : advice.diagnosis.bcrStatus === 'tight'
+                    ? 'text-amber-700'
+                    : 'text-slate-900'
+              }`}
+            >
+              {advice.diagnosis.estimatedBcrPct}% ({advice.diagnosis.footprintSqm.toLocaleString()}㎡)
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#f6f4f0] border border-black/[0.06] px-3.5 py-2.5">
+            <div className="text-[10.5px] text-slate-500">추정 연면적 (목표 {advice.diagnosis.targetGrossSqm.toLocaleString()}㎡)</div>
+            <div className="font-mono font-semibold text-slate-900 mt-0.5">
+              {advice.diagnosis.estimatedGrossSqm.toLocaleString()}㎡
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#f6f4f0] border border-black/[0.06] px-3.5 py-2.5">
+            <div className="text-[10.5px] text-slate-500">인식 도형 구성</div>
+            <div className="font-semibold text-slate-900 mt-0.5">
+              매스 {advice.diagnosis.massCount} · 조닝 {advice.diagnosis.zoneCount}
+              {advice.diagnosis.hasSiteTrace ? ' · 대지 ✓' : ''}
+            </div>
+          </div>
+        </div>
+
+        {/* Matched Architectural Precedents (Top 3) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="text-[12.5px] font-semibold text-slate-900">
+              맞춤형 유사 건축 사례분석 (Top {advice.precedents.length})
+            </div>
+            <span className="text-[11px] text-slate-400">
+              배치유형 · 용도({currentModel.code}) · 주변환경 기반 자동 매칭
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {advice.precedents.map(({ item, reasons }) => (
+              <div
+                key={item.id}
+                className="rounded-2xl bg-[#fdfcfa] border border-black/[0.08] p-4 flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-2">
+                  <div>
+                    <div className="text-[13.5px] font-semibold text-slate-900 leading-snug">{item.name}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {item.architect} · {item.location} ({item.year})
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {reasons.map((r, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10.5px] font-medium"
+                      >
+                        {r}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11.5px] text-slate-700 font-medium leading-relaxed">{item.keyCue}</p>
+                  <div className="space-y-1.5 text-[11px] text-slate-600 pt-1.5 border-t border-black/[0.06] leading-relaxed">
+                    <div>
+                      <strong className="text-slate-800">매스:</strong> {item.lessons.mass}
+                    </div>
+                    <div>
+                      <strong className="text-slate-800">조닝:</strong> {item.lessons.zoning}
+                    </div>
+                    <div>
+                      <strong className="text-slate-800">외피·채광:</strong> {item.lessons.facade}
+                    </div>
+                  </div>
+                </div>
+
+                {item.applyPreset && (
+                  <button
+                    onClick={() => handleApplyPrecedent(item)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-[11.5px] font-medium hover:bg-slate-800 transition"
+                  >
+                    <ArrowUpRight className="w-3.5 h-3.5" /> 이 사례 전략 3D·대안에 적용
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Actionable Design Recommendations */}
+        <div className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="text-[12.5px] font-semibold text-slate-900 flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-amber-600" /> 스케치 기반 설계 개선 제언
+            </div>
+            <span className="text-[11px] text-slate-400">법정 기준과 계획 기준값을 구분해 제안합니다</span>
+          </div>
+
+          <div className="space-y-2">
+            {advice.suggestions.map((sug) => (
+              <div
+                key={sug.id}
+                className="rounded-xl bg-[#f6f4f0]/80 border border-black/[0.07] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {sug.severity === 'warn' ? (
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                    ) : sug.severity === 'good' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    )}
+                    <span className="px-2 py-0.5 rounded-full bg-white border border-black/[0.08] text-[10.5px] font-semibold text-slate-700">
+                      {sug.category}
+                    </span>
+                    <span className="text-[12.5px] font-semibold text-slate-900">{sug.title}</span>
+                  </div>
+                  <p className="text-[11.5px] text-slate-600 leading-relaxed">{sug.detail}</p>
+                </div>
+
+                {sug.actionLabel && (
+                  <button
+                    onClick={() => handleRunSuggestion(sug)}
+                    className="shrink-0 inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full bg-white border border-black/[0.14] text-slate-900 text-[11.5px] font-medium hover:bg-slate-900 hover:text-[#f6f4f0] hover:border-slate-900 transition"
+                  >
+                    {sug.actionLabel}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

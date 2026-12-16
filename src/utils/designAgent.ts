@@ -14,6 +14,7 @@ import { findTemplateForModel, synthesizeAdaptiveProgram } from './briefEngine';
 import { DEFAULT_LLM_CONFIG, runLocalLlm } from './localLlm';
 import { buildRagPromptContext, searchRagDocs } from './localRag';
 import { buildBridgeScene } from './bridgeScene';
+import { formatAdviceForChat, runBuiltinSketchAdvisor } from './sketchAdvisor';
 
 export interface AgentTurnResult {
   reply: string;
@@ -472,8 +473,12 @@ export async function runDesignTurn(
   const ragHits = searchRagDocs(text, ragDocs, 3);
   for (const h of ragHits) citations.push(h.citation);
 
-  // 10. Mock competition jury critique
-  const wantsCritique = /모의\s*심사|심사|크리틱|평가|검토|진단/.test(text);
+  // 10. Built-in offline sketch precedent analysis & design advice (works WITHOUT Ollama) + mock jury critique
+  const wantsPrecedentAdvice =
+    /사례\s*분석|사례분서|유사\s*사례|건축\s*사례|레퍼런스\s*(?:분석|추천)|설계\s*제언|배치\s*제언|스케치.*(?:분석|제언|개선|추천|어때|검토|사례)/.test(
+      text
+    );
+  const wantsCritique = /모의\s*심사|심사|크리틱|평가|검토|진단/.test(text) && !wantsPrecedentAdvice;
   const replyParts: string[] = [];
 
   if (actionsApplied.length > 0) {
@@ -483,6 +488,14 @@ export async function runDesignTurn(
   }
   if (bridgeSummary) replyParts.push(bridgeSummary);
   if (altSummary) replyParts.push(altSummary);
+  if (wantsPrecedentAdvice) {
+    const studySources = workingProject.designStudy?.sources || [];
+    const activeStudy =
+      studySources.find((s) => s.id === workingProject.designStudy?.activeSourceId) || studySources[0] || null;
+    const advice = runBuiltinSketchAdvisor(activeStudy, workingProject, currentModel, nextMassing);
+    replyParts.push(formatAdviceForChat(advice));
+    if (!switchDesignTab) switchDesignTab = 'study';
+  }
   if (wantsCritique) replyParts.push(buildMockJuryCritique(workingProject, currentModel));
 
   if (ragHits.length > 0 && (/조례|법규|지침|검색|확인|규정|주차|일조|인증|기준|얼마|몇/.test(text) || replyParts.length === 0)) {

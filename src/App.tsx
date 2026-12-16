@@ -300,7 +300,7 @@ export default function App() {
             <div className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
               ArchPlan <span className="font-normal text-slate-500">Studio</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.2 · Local AGI + 3D</div>
+            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.3 · Built-in AI + 3D</div>
           </div>
           <span className="hidden sm:block w-px h-6 bg-black/[0.08] mx-1" />
           <input
