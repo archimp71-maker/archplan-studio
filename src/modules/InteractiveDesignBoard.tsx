@@ -15,6 +15,7 @@ import {
   ArrowRight,
   PenTool,
   Plug,
+  Images,
 } from 'lucide-react';
 import {
   AppMode,
@@ -27,6 +28,7 @@ import {
   ProgramsData,
   ProjectState,
   SceneGroupId,
+  StudySourceKind,
   TaxonomyData,
   ZoneCode,
 } from '../types';
@@ -36,8 +38,10 @@ import { ZoningModule } from './ZoningModule';
 import { MassingModule } from './MassingModule';
 import { DesignStudyModule } from './DesignStudyModule';
 import { BridgeLinkPanel } from './BridgeLinkPanel';
+import { ConceptMediaModule } from './ConceptMediaModule';
+import { ArchivePickerModal } from '../components/ArchivePickerModal';
 
-export type DesignSubTab = 'board' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
+export type DesignSubTab = 'board' | 'moodboard' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
 
 interface Props {
   mode: AppMode;
@@ -87,6 +91,18 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
   onNextStep,
 }) => {
   const [zoom, setZoom] = useState<number>(1);
+  const [archiveOpen, setArchiveOpen] = useState<boolean>(false);
+  const [pendingVectorImage, setPendingVectorImage] = useState<{
+    dataUrl: string;
+    title: string;
+    kind: StudySourceKind;
+  } | null>(null);
+
+  const handleSendRefToVector = (dataUrl: string, title: string, category: string) => {
+    const kind: StudySourceKind = category === 'geometry' ? 'drawing' : 'photo';
+    setPendingVectorImage({ dataUrl, title, kind });
+    onChangeSubTab('study');
+  };
 
   const metrics = useMemo(() => {
     const parcel =
@@ -177,6 +193,8 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
     };
   }, [metrics]);
 
+  const pinnedMood = project.conceptMoodboard || [];
+
   return (
     <div className="space-y-5">
       {/* Editorial title */}
@@ -187,7 +205,13 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
             디자인 보드
           </h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setArchiveOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-slate-700 border border-black/[0.1] text-[12.5px] font-medium hover:border-slate-900"
+          >
+            <Images className="w-3.5 h-3.5" strokeWidth={1.8} /> 축적 자료 선택
+          </button>
           <button
             onClick={onOpenChat}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-slate-700 border border-black/[0.1] text-[12.5px] font-medium hover:border-slate-400"
@@ -204,10 +228,11 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
       </div>
 
       {/* Underline sub-workspace tabs */}
-      <div className="flex flex-wrap items-center gap-6 border-b border-black/[0.08] text-[13px]">
+      <div className="flex flex-wrap items-center gap-5 border-b border-black/[0.08] text-[13px] overflow-x-auto">
         {(
           [
             ['board', LayoutGrid, '통합 보드'],
+            ['moodboard', Images, '레퍼런스·무드보드'],
             ['study', PenTool, '스케치·벡터'],
             ['zoning', Network, '조닝'],
             ['massing', Box, '3D 법규 매스'],
@@ -222,13 +247,18 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
             <button
               key={id}
               onClick={() => onChangeSubTab(id)}
-              className={`relative inline-flex items-center gap-1.5 pb-2.5 -mb-px border-b-[1.5px] transition ${
+              className={`relative inline-flex items-center gap-1.5 pb-2.5 -mb-px border-b-[1.5px] whitespace-nowrap transition ${
                 activeSubTab === id
                   ? 'border-slate-900 text-slate-900 font-semibold'
                   : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
               }`}
             >
               <Icon className="w-3.5 h-3.5" strokeWidth={1.8} /> {label}
+              {id === 'moodboard' && pinnedMood.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-black/[0.06] text-[10px] font-mono text-slate-700">
+                  {pinnedMood.length}
+                </span>
+              )}
               {id === 'bridge' && (
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
@@ -244,6 +274,43 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
       {/* SUBTAB 1: MIRO-STYLE VISUAL DESIGN BOARD */}
       {activeSubTab === 'board' && (
         <div className="space-y-4">
+          {pinnedMood.length > 0 && (
+            <div className="surface px-4 py-3 flex items-center gap-3 overflow-x-auto">
+              <div className="shrink-0 text-xs space-y-0.5 pr-2 border-r border-black/[0.07]">
+                <div className="font-semibold text-slate-900">참고 무드보드 ({pinnedMood.length})</div>
+                <button
+                  onClick={() => onChangeSubTab('moodboard')}
+                  className="text-[11px] text-blue-700 hover:underline"
+                >
+                  검색·관리 열기
+                </button>
+              </div>
+              {pinnedMood.slice(0, 8).map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => handleSendRefToVector(m.imageDataUrl, m.title, m.category)}
+                  title={`${m.title} — 클릭해 조형·도형 벡터화`}
+                  className="shrink-0 flex items-center gap-2 pr-2.5 rounded-xl bg-[#f6f4f0] border border-black/[0.07] hover:border-slate-900 overflow-hidden transition"
+                >
+                  <img src={m.imageDataUrl} alt={m.title} className="w-12 h-10 object-cover" />
+                  <div className="text-left max-w-[120px]">
+                    <div className="text-[11px] font-semibold text-slate-800 truncate">{m.title}</div>
+                    {m.analysis?.palette && (
+                      <div className="flex gap-0.5 mt-1">
+                        {m.analysis.palette.slice(0, 4).map((sw, i) => (
+                          <span
+                            key={i}
+                            className="w-3 h-1.5 rounded-xs"
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="paper-canvas rounded-2xl border border-black/[0.07] overflow-hidden shadow-xs">
             {/* Canvas Toolbar */}
             <div className="bg-[#fdfcfa]/80 backdrop-blur-sm border-b border-black/[0.06] px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -644,7 +711,18 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
         />
       )}
 
-      {/* SUBTAB 2: DESIGN STUDY (SKETCH / PHOTO / DRAWING -> VECTOR -> 3D) */}
+      {/* SUBTAB 2: CONCEPT WEB MEDIA SEARCH & MOODBOARD */}
+      {activeSubTab === 'moodboard' && (
+        <ConceptMediaModule
+          project={project}
+          currentModel={currentModel}
+          onUpdateProject={onUpdateProject}
+          onSendToVectorStudy={handleSendRefToVector}
+          onOpenArchivePicker={() => setArchiveOpen(true)}
+        />
+      )}
+
+      {/* SUBTAB 3: DESIGN STUDY (SKETCH / PHOTO / DRAWING -> VECTOR -> 3D MODEL STUDIO) */}
       {activeSubTab === 'study' && (
         <DesignStudyModule
           project={project}
@@ -655,6 +733,8 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
           onUpdateProject={onUpdateProject}
           onPushToHost={(host, groups) => onPushToHost(host, groups)}
           onOpenBridgeTab={() => onChangeSubTab('bridge')}
+          pendingImage={pendingVectorImage}
+          onClearPendingImage={() => setPendingVectorImage(null)}
         />
       )}
 
@@ -691,6 +771,16 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
           onJumpToStudy={() => onChangeSubTab('study')}
         />
       )}
+
+      {/* CROSS-PROJECT ARCHIVE PICKER MODAL */}
+      <ArchivePickerModal
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        project={project}
+        currentModel={currentModel}
+        onUpdateProject={onUpdateProject}
+        onSendToVectorStudy={handleSendRefToVector}
+      />
     </div>
   );
 };

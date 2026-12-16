@@ -3,5 +3,10 @@ dist/
 release/
 plugins/dist/
 plugins/revit/.build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
 *.local
 .DS_Store

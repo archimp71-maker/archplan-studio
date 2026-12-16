@@ -21,7 +21,7 @@ export interface AgentTurnResult {
   patch: Partial<ProjectState>;
   actionsApplied: string[];
   citations: string[];
-  switchDesignTab?: 'board' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
+  switchDesignTab?: 'board' | 'moodboard' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
 }
 
 const DEFAULT_MASSING: MassingSettings = {
@@ -357,6 +357,16 @@ export async function runDesignTurn(
 
   // 8.5 Local 3D Bridge / MCP commands (SketchUp / CAD / Revit — 100% offline loopback)
   let bridgeSummary = '';
+  const wantsMoodboard =
+    /무드보드|유사\s*(?:사진|이미지|미디어)|조형.*검색|도형.*검색|사진.*검색|웹.*(?:검색|레퍼런스)|축적.*(?:자료|이미지)|누적.*(?:자료|이미지)/.test(
+      text
+    );
+  if (wantsMoodboard) {
+    switchDesignTab = 'moodboard';
+    actionsApplied.push('레퍼런스·무드보드 열기');
+    bridgeSummary =
+      '🖼️ **레퍼런스·무드보드** 탭을 열었습니다. 컨셉과 유사한 건축 사진·조형·도형·재료를 웹에서 바로 검색·다운로드하고, **[축적 자료에서 적합 이미지 선택]** 창에서 이전 프로젝트에 쌓인 이미지까지 적합도순으로 골라 디자인에 반영할 수 있습니다.';
+  }
   const wantsSketchStudy = /스케치.*(?:벡터|변환|스터디)|사진.*벡터|벡터.*스터디/.test(text);
   if (wantsSketchStudy) {
     switchDesignTab = 'study';

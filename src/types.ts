@@ -357,6 +357,7 @@ export interface ProjectState {
   stepChecks: Record<string, boolean>;
   stepMemos: Record<string, string>;
   designStudy?: DesignStudyState;
+  conceptMoodboard?: ConceptRefItem[];
 }
 
 // ======================== v3.2 DESIGN STUDY (sketch / photo / drawing → vector → 3D) ========================
@@ -484,6 +485,52 @@ export interface PluginInstallResult {
   results?: Record<string, PluginInstallResult>;
 }
 
+export type WebMediaCategory = 'all' | 'architecture' | 'sculpture' | 'geometry' | 'material';
+
+export interface WebMediaItem {
+  id: string;
+  title: string;
+  creator: string;
+  source: 'Openverse' | 'Cleveland' | 'AIC' | 'Wikimedia' | 'Local';
+  license: string;
+  licenseUrl?: string;
+  landingUrl?: string;
+  thumbUrl: string;
+  fullUrl: string;
+  width?: number;
+  height?: number;
+  category: WebMediaCategory;
+}
+
+export interface PaletteColor {
+  hex: string;
+  pct: number;
+  materialHint: string;
+}
+
+export interface RefVisualAnalysis {
+  palette: PaletteColor[];
+  materials: string[];
+  formTendency: string;
+  lightTendency: string;
+  designPrompt: string;
+}
+
+export interface ConceptRefItem {
+  id: string;
+  title: string;
+  category: WebMediaCategory;
+  source: WebMediaItem['source'];
+  creator?: string;
+  license?: string;
+  landingUrl?: string;
+  localPath?: string;
+  imageDataUrl: string;
+  memo: string;
+  analysis?: RefVisualAnalysis;
+  addedAt: string;
+}
+
 declare global {
   interface Window {
     archplanAPI?: {
@@ -518,6 +565,18 @@ declare global {
         content: string,
         filters?: { name: string; extensions: string[] }[]
       ) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>;
+      searchWebMedia?: (req: {
+        query: string;
+        category: WebMediaCategory;
+        limit?: number;
+      }) => Promise<{ ok: boolean; items: WebMediaItem[]; sources: string[]; error?: string }>;
+      downloadWebMedia?: (req: {
+        url: string;
+        fallbackUrl?: string;
+        filename: string;
+        saveDir?: string;
+        meta?: Record<string, unknown>;
+      }) => Promise<{ ok: boolean; filePath?: string; dataUrl?: string; error?: string }>;
     };
   }
 }

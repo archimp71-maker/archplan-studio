@@ -380,3 +380,13 @@
     break-before: page;
   }
 }
+
+/* Mobile / Android Capacitor safe-area & touch ergonomics */
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+header.sticky {
+  top: env(safe-area-inset-top, 0px);
+}

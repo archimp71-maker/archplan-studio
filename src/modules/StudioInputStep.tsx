@@ -50,6 +50,7 @@ interface Props {
   onUpdateProject: (updater: (prev: ProjectState) => ProjectState) => void;
   onNextStep: () => void;
   onOpenDesignStudy?: () => void;
+  onOpenMoodboard?: () => void;
 }
 
 const { zoningDistricts } = regulationsJson;
@@ -63,6 +64,7 @@ export const StudioInputStep: React.FC<Props> = ({
   onUpdateProject,
   onNextStep,
   onOpenDesignStudy,
+  onOpenMoodboard,
 }) => {
   const [briefDraft, setBriefDraft] = useState<string>(project.brief?.rawText || '');
   const [briefSource, setBriefSource] = useState<string>(project.brief?.sourceName || '요구서 직접 입력');
@@ -656,11 +658,19 @@ export const StudioInputStep: React.FC<Props> = ({
                 개념 스케치 · 컨셉 인풋
               </h3>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <label className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[11px] font-medium hover:border-slate-400 cursor-pointer">
                 <Upload className="w-3 h-3" /> 스케치 업로드
                 <input type="file" accept="image/*" onChange={handleSketchUpload} className="hidden" />
               </label>
+              {onOpenMoodboard && (
+                <button
+                  onClick={onOpenMoodboard}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[11px] font-medium hover:border-slate-900"
+                >
+                  <Search className="w-3 h-3 text-slate-500" /> 웹 사진·조형 검색
+                </button>
+              )}
               <button
                 onClick={() => setShowConceptGallery((v) => !v)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-black/[0.1] bg-white text-slate-700 text-[11px] font-medium hover:border-slate-400"

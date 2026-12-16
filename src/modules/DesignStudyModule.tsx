@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
   Wand2,
@@ -59,6 +59,9 @@ import {
   buildAlternativeSnapshotFromProject,
   runBuiltinSketchAdvisor,
 } from '../utils/sketchAdvisor';
+import { MassModelStudio } from '../components/MassModelStudio';
+import { upsertArchivedMedia } from '../utils/mediaArchive';
+import { analyzeReferenceImage } from '../utils/webMediaSearch';
 
 interface Props {
   project: ProjectState;
@@ -69,6 +72,8 @@ interface Props {
   onUpdateProject: (updater: (prev: ProjectState) => ProjectState) => void;
   onPushToHost: (host: BridgeHost | 'all', groups: ('study' | 'site' | 'mass')[]) => Promise<void>;
   onOpenBridgeTab: () => void;
+  pendingImage?: { dataUrl: string; title: string; kind: StudySourceKind } | null;
+  onClearPendingImage?: () => void;
 }
 
 const ROLE_META: Record<StudyRole, { label: string; stroke: string; fill: string; chip: string }> = {
@@ -87,13 +92,7 @@ const KIND_LABELS: { id: StudySourceKind; label: string; hint: string }[] = [
 ];
 
 function downloadBlob(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  import('../utils/fileSave').then(({ saveTextDownload }) => saveTextDownload(filename, content, mime));
 }
 
 /** Generate a realistic sample architectural concept sketch (site + two mass volumes + zoning colors + entrance axis) on a canvas. */
@@ -168,6 +167,8 @@ export const DesignStudyModule: React.FC<Props> = ({
   onUpdateProject,
   onPushToHost,
   onOpenBridgeTab,
+  pendingImage,
+  onClearPendingImage,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const study: DesignStudyState = project.designStudy || { sources: [] };
@@ -208,6 +209,13 @@ export const DesignStudyModule: React.FC<Props> = ({
       sources: st.sources.map((s) => (s.id === active.id ? fn(s) : s)),
     }));
   };
+
+  useEffect(() => {
+    if (!pendingImage) return;
+    const { dataUrl, title, kind } = pendingImage;
+    onClearPendingImage?.();
+    runVectorizeNew(dataUrl, title, kind);
+  }, [pendingImage]);
 
   const runVectorizeNew = async (
     dataUrl: string,
@@ -953,6 +961,47 @@ export const DesignStudyModule: React.FC<Props> = ({
           </div>
         </div>
       )}
+
+      {/* LIGHTWEIGHT 3D ARCHITECTURAL PHYSICAL MODEL IMAGE STUDIO (Real Meter Dimensions + Soft Shadows) */}
+      <MassModelStudio
+        project={project}
+        currentMassing={currentMassing}
+        activeStudy={active}
+        onSaveRenderToMoodboard={async (dataUrl, label) => {
+          const analysis = await analyzeReferenceImage(dataUrl);
+          const arc = await upsertArchivedMedia({
+            title: label,
+            category: 'architecture',
+            source: 'Local',
+            imageDataUrl: dataUrl,
+            analysis,
+            queryHint: '3D 매스 모형 스터디',
+            projectName: project.projectName,
+            modelCode: project.selectedModelCode,
+          });
+          onUpdateProject((p) => {
+            const prev = p.conceptMoodboard || [];
+            return {
+              ...p,
+              massing: { ...(p.massing || currentMassing), massSnapshotDataUrl: dataUrl },
+              conceptMoodboard: [
+                {
+                  id: arc.id,
+                  title: label,
+                  category: 'architecture' as const,
+                  source: 'Local' as const,
+                  imageDataUrl: dataUrl,
+                  memo: analysis?.designPrompt || '3D 실측 매스 모형 스냅샷',
+                  analysis,
+                  addedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+                },
+                ...prev.filter((x) => x.id !== arc.id),
+              ].slice(0, 18),
+            };
+          });
+          setStatusMsg(`3D 모형 이미지 「${label}」을 무드보드와 누적 자료실에 저장했습니다.`);
+        }}
+      />
 
       {/* BUILT-IN OFFLINE AI: SKETCH DIAGNOSIS + ARCHITECTURAL PRECEDENT ANALYSIS + DESIGN ADVICE */}
       <section className="surface p-5 space-y-4">

@@ -87,13 +87,7 @@ const HOST_CARDS: {
 ];
 
 function downloadFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  import('../utils/fileSave').then(({ saveTextDownload }) => saveTextDownload(filename, content, mime));
 }
 
 export const BridgeLinkPanel: React.FC<Props> = ({

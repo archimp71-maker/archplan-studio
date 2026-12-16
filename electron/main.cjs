@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan Studio v3.3 — 내장 AI 스케치 사례분석 · SketchUp/CAD/Revit 연동',
+    title: 'ArchPlan Studio v3.4 — 컨셉 리서치 · 내장 AI · SketchUp/CAD/Revit',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -604,5 +604,194 @@ ipcMain.handle('lookup-jibun', async (_event, { address, vworldKey }) => {
     return { ...result, ok: false, error: `네트워크 오프라인 또는 조회 오류: ${String(err)}` };
   }
 });
+
+// ======================== WEB CONCEPT MEDIA SEARCH & DOWNLOAD (v3.4.0) ========================
+async function fetchJsonTimeout(url, ms = 7000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'ArchPlanStudio/3.4 (architectural reference research)' },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+ipcMain.handle('search-web-media', async (_event, { query, category = 'all', limit = 16 }) => {
+  const q = String(query || '').trim();
+  if (!q) return { ok: false, items: [], sources: [], error: '검색어를 입력하세요.' };
+  const items = [];
+  const sources = [];
+  const jobs = [];
+
+  // 1) Openverse (Creative Commons architecture / photography / patterns / materials)
+  jobs.push(
+    (async () => {
+      const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=${Math.min(18, limit)}`;
+      const d = await fetchJsonTimeout(url, 7500);
+      const list = Array.isArray(d.results) ? d.results : [];
+      if (list.length) sources.push('Openverse');
+      for (const r of list) {
+        if (!r.url && !r.thumbnail) continue;
+        items.push({
+          id: `ov_${r.id}`,
+          title: String(r.title || q).slice(0, 90),
+          creator: String(r.creator || 'CC Creator').slice(0, 50),
+          source: 'Openverse',
+          license: String(r.license || 'CC').toUpperCase(),
+          licenseUrl: r.license_url || '',
+          landingUrl: r.foreign_landing_url || r.url || '',
+          thumbUrl: r.thumbnail || r.url,
+          fullUrl: r.url || r.thumbnail,
+          width: r.width || undefined,
+          height: r.height || undefined,
+          category,
+        });
+      }
+    })().catch(() => {})
+  );
+
+  // 2) Cleveland Museum of Art Open Access (CC0 sculptures, geometric forms, drawings)
+  if (category === 'all' || category === 'sculpture' || category === 'geometry' || category === 'material') {
+    jobs.push(
+      (async () => {
+        const url = `https://openaccess-api.clevelandart.org/api/artworks/?q=${encodeURIComponent(q)}&has_image=1&limit=8`;
+        const d = await fetchJsonTimeout(url, 7500);
+        const list = Array.isArray(d.data) ? d.data : [];
+        if (list.length) sources.push('Cleveland');
+        for (const r of list) {
+          const web = r.images && r.images.web && r.images.web.url;
+          if (!web) continue;
+          const creator =
+            Array.isArray(r.creators) && r.creators[0] && r.creators[0].description
+              ? r.creators[0].description
+              : 'Cleveland Museum';
+          items.push({
+            id: `cma_${r.id}`,
+            title: String(r.title || q).slice(0, 90),
+            creator: String(creator).slice(0, 50),
+            source: 'Cleveland',
+            license: 'CC0',
+            landingUrl: r.url || '',
+            thumbUrl: web,
+            fullUrl: web,
+            category,
+          });
+        }
+      })().catch(() => {})
+    );
+  }
+
+  // 3) Art Institute of Chicago Open Access (IIIF art, sculptures, architectural drawings)
+  jobs.push(
+    (async () => {
+      const url = `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(q)}&limit=8&fields=id,title,artist_title,image_id`;
+      const d = await fetchJsonTimeout(url, 7500);
+      const list = Array.isArray(d.data) ? d.data : [];
+      const iiif = (d.config && d.config.iiif_url) || 'https://www.artic.edu/iiif/2';
+      let added = 0;
+      for (const r of list) {
+        if (!r.image_id) continue;
+        added++;
+        items.push({
+          id: `aic_${r.id}`,
+          title: String(r.title || q).slice(0, 90),
+          creator: String(r.artist_title || 'Art Institute of Chicago').slice(0, 50),
+          source: 'AIC',
+          license: 'Public/Open',
+          landingUrl: `https://www.artic.edu/artworks/${r.id}`,
+          thumbUrl: `${iiif}/${r.image_id}/full/400,/0/default.jpg`,
+          fullUrl: `${iiif}/${r.image_id}/full/843,/0/default.jpg`,
+          category,
+        });
+      }
+      if (added) sources.push('AIC');
+    })().catch(() => {})
+  );
+
+  await Promise.all(jobs);
+
+  // Deduplicate by thumbUrl and cap nicely
+  const seen = new Set();
+  const dedup = [];
+  for (const it of items) {
+    if (seen.has(it.thumbUrl)) continue;
+    seen.add(it.thumbUrl);
+    dedup.push(it);
+  }
+  return {
+    ok: dedup.length > 0,
+    items: dedup.slice(0, Math.max(12, limit)),
+    sources,
+    error: dedup.length === 0 ? '검색 결과가 없거나 오프라인 상태입니다. 영문/간결한 건축 키워드로 다시 시도해 보세요.' : undefined,
+  };
+});
+
+ipcMain.handle('download-web-media', async (_event, { url, fallbackUrl, filename, saveDir, meta }) => {
+  try {
+    const tryUrls = [url, fallbackUrl].filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u));
+    let buf = null;
+    let contentType = 'image/jpeg';
+    for (const u of tryUrls) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 12000);
+        const res = await fetch(u, {
+          signal: ctrl.signal,
+          headers: { 'User-Agent': 'ArchPlanStudio/3.4 (architectural reference download)' },
+        });
+        clearTimeout(t);
+        if (!res.ok) continue;
+        const ct = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+        if (!ct.startsWith('image/')) continue;
+        const arr = Buffer.from(await res.arrayBuffer());
+        if (arr.length < 512 || arr.length > 15 * 1024 * 1024) continue;
+        buf = arr;
+        contentType = ct;
+        break;
+      } catch {
+        // try fallbackUrl
+      }
+    }
+    if (!buf) return { ok: false, error: '원본 이미지를 내려받지 못했습니다 (서버 차단 또는 오프라인).' };
+
+    const extMap = { 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'image/svg+xml': '.svg' };
+    const ext = extMap[contentType] || '.jpg';
+    const safeName =
+      String(filename || `concept_${Date.now()}`)
+        .replace(/[^a-zA-Z0-9가-힣._-]+/g, '_')
+        .slice(0, 64)
+        .replace(/\.(jpg|jpeg|png|webp|gif|svg)$/i, '') + ext;
+
+    const targetDir =
+      saveDir && typeof saveDir === 'string' && saveDir.trim()
+        ? saveDir
+        : path.join(app.getPath('appData'), 'ArchPlan', 'Concept_Media');
+    fs.mkdirSync(targetDir, { recursive: true });
+    const filePath = path.join(targetDir, safeName);
+    fs.writeFileSync(filePath, buf);
+
+    // Append attribution log alongside downloaded images
+    try {
+      const logPath = path.join(targetDir, '_sources.json');
+      let logs = [];
+      if (fs.existsSync(logPath)) logs = JSON.parse(fs.readFileSync(logPath, 'utf-8'));
+      logs.unshift({ file: safeName, savedAt: new Date().toISOString(), ...(meta || {}) });
+      fs.writeFileSync(logPath, JSON.stringify(logs.slice(0, 500), null, 2), 'utf-8');
+    } catch {
+      /* ignore metadata write error */
+    }
+
+    const dataUrl = `data:${contentType};base64,${buf.toString('base64')}`;
+    return { ok: true, filePath, dataUrl };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+});
+
 
 

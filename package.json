@@ -1,8 +1,8 @@
 {
   "name": "archplan-studio",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "author": "ArchPlan Studio",
-  "description": "맞춤형 건축계획 · 내장 AI 스케치 사례분석/제언 · SketchUp/CAD/Revit 로컬 연동 (ArchPlan Studio)",
+  "description": "맞춤형 건축계획 · 웹 레퍼런스/누적 무드보드 · 내장 AI · SketchUp/CAD/Revit · Android (ArchPlan Studio)",
   "main": "electron/main.cjs",
   "homepage": "./",
   "scripts": {
@@ -12,10 +12,13 @@
     "build:web": "tsc --noEmit && vite build",
     "build": "npm run build:web",
     "build:win": "npm run build:web && electron-builder --win portable zip",
+    "build:android": "npm run build:web && npx cap sync android",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@types/three": "^0.187.0",
     "lucide-react": "^0.469.0",
     "mermaid": "^11.4.1",
@@ -26,6 +29,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

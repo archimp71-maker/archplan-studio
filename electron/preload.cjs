@@ -29,4 +29,7 @@ contextBridge.exposeInMainWorld('archplanAPI', {
   pluginsUninstall: (host) => ipcRenderer.invoke('plugins-uninstall', host),
   pluginsOpenFolder: (which) => ipcRenderer.invoke('plugins-open-folder', which),
   saveTextFile: (filename, content, filters) => ipcRenderer.invoke('save-text-file', { filename, content, filters }),
+  // v3.4.0 Web Concept Media Search & Download (Openverse / Cleveland / AIC)
+  searchWebMedia: (req) => ipcRenderer.invoke('search-web-media', req),
+  downloadWebMedia: (req) => ipcRenderer.invoke('download-web-media', req),
 });

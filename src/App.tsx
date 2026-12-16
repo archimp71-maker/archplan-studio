@@ -289,101 +289,143 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col text-slate-900">
-      {/* Atelier header — quiet paper bar, hairline divider, numbered stepper */}
-      <header className="no-print sticky top-0 z-20 h-[60px] bg-[#fdfcfa]/85 backdrop-blur-md border-b border-black/[0.07] px-5 flex items-center justify-between gap-4">
-        {/* Left: Brand mark & project title */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-[9px] bg-slate-900 flex items-center justify-center shrink-0 shadow-xs">
-            <Compass className="w-[18px] h-[18px] text-[#f6f4f0]" strokeWidth={1.6} />
-          </div>
-          <div className="hidden sm:block shrink-0 leading-none">
-            <div className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
-              ArchPlan <span className="font-normal text-slate-500">Studio</span>
+      {/* Atelier header — quiet paper bar, hairline divider, numbered stepper (responsive for Android mobile) */}
+      <header className="no-print sticky top-0 z-20 bg-[#fdfcfa]/90 backdrop-blur-md border-b border-black/[0.07]">
+        <div className="h-[56px] sm:h-[60px] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left: Brand mark & project title */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-[9px] bg-slate-900 flex items-center justify-center shrink-0 shadow-xs">
+              <Compass className="w-[18px] h-[18px] text-[#f6f4f0]" strokeWidth={1.6} />
             </div>
-            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.3 · Built-in AI + 3D</div>
+            <div className="shrink-0 leading-none">
+              <div className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
+                ArchPlan <span className="font-normal text-slate-500">Studio</span>
+              </div>
+              <div className="text-[9.5px] sm:text-[10px] text-slate-400 mt-0.5 sm:mt-1 tracking-[0.07em] uppercase">
+                v3.4 · Built-in AI + 3D
+              </div>
+            </div>
+            <span className="hidden md:block w-px h-6 bg-black/[0.08] mx-1" />
+            <input
+              type="text"
+              value={project.projectName}
+              onChange={(e) => setProject((p) => ({ ...p, projectName: e.target.value }))}
+              placeholder="프로젝트명"
+              className="hidden md:block px-2 py-1 rounded-md bg-transparent border border-transparent hover:border-black/[0.08] text-[13px] text-slate-800 placeholder-slate-400 w-36 lg:w-44 focus:outline-none focus:bg-white focus:border-slate-300 font-medium truncate"
+            />
           </div>
-          <span className="hidden sm:block w-px h-6 bg-black/[0.08] mx-1" />
-          <input
-            type="text"
-            value={project.projectName}
-            onChange={(e) => setProject((p) => ({ ...p, projectName: e.target.value }))}
-            placeholder="프로젝트명"
-            className="px-2 py-1 rounded-md bg-transparent border border-transparent hover:border-black/[0.08] text-[13px] text-slate-800 placeholder-slate-400 w-36 md:w-48 focus:outline-none focus:bg-white focus:border-slate-300 font-medium truncate"
-          />
+
+          {/* Center (Desktop): 4-step adaptive flow with progress line */}
+          <nav className="hidden lg:flex items-center" aria-label="작업 단계">
+            {STEPS.map((st, i) => {
+              const active = activeStep === st.id;
+              const done = i < activeIndex;
+              return (
+                <React.Fragment key={st.id}>
+                  {i > 0 && (
+                    <span
+                      className={`w-6 xl:w-10 h-px mx-1 ${
+                        i <= activeIndex ? 'bg-slate-700' : 'bg-black/[0.1]'
+                      }`}
+                    />
+                  )}
+                  <button
+                    onClick={() => {
+                      setActiveStep(st.id);
+                      if (st.id === 'design' && !chatOpen) setChatOpen(true);
+                    }}
+                    aria-current={active ? 'step' : undefined}
+                    className={`group inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full text-[12.5px] whitespace-nowrap ${
+                      active ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-800 font-medium'
+                    }`}
+                  >
+                    <span
+                      className={`w-[22px] h-[22px] rounded-full text-[10.5px] font-mono flex items-center justify-center transition ${
+                        active
+                          ? 'bg-slate-900 text-[#f6f4f0]'
+                          : done
+                          ? 'bg-slate-200 text-slate-700'
+                          : 'border border-black/[0.14] text-slate-500 group-hover:border-slate-400'
+                      }`}
+                    >
+                      {st.num}
+                    </span>
+                    <span>{st.label}</span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </nav>
+
+          {/* Right: project summary · encyclopedia · local AI chat */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-500 pr-2 mr-1 border-r border-black/[0.07]">
+              <span className="font-semibold text-slate-800">{currentModel.code}</span>
+              <span className="font-mono">대지 {Math.round(project.site.siteArea).toLocaleString()}㎡</span>
+              <span className="font-mono">연면적 {grossArea.toLocaleString()}㎡</span>
+            </div>
+
+            <button
+              onClick={() => setDictOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-black/[0.04] text-[12.5px] font-medium text-slate-600 hover:text-slate-900"
+              title="건축계획 각론 · 30단계 · 164개 건축유형 · 컨셉 워크시트"
+            >
+              <BookOpen className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <span className="hidden sm:inline">각론·사전</span>
+            </button>
+
+            <button
+              onClick={() => setChatOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-[12px] sm:text-[12.5px] font-medium ${
+                chatOpen
+                  ? 'bg-slate-900 text-[#f6f4f0] shadow-xs'
+                  : 'bg-white text-slate-800 border border-black/[0.1] hover:border-slate-400 shadow-2xs'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <span>AI 대화</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${chatOpen ? 'bg-emerald-300' : 'bg-emerald-500'}`} />
+            </button>
+          </div>
         </div>
 
-        {/* Center: 4-step adaptive flow with progress line */}
-        <nav className="flex items-center overflow-x-auto" aria-label="작업 단계">
+        {/* Mobile / Tablet 4-step strip (zero overlap on Android phones & tablets) */}
+        <nav
+          className="lg:hidden flex items-center justify-between gap-1 px-2.5 py-1.5 border-t border-black/[0.05] overflow-x-auto"
+          aria-label="모바일 작업 단계"
+        >
           {STEPS.map((st, i) => {
             const active = activeStep === st.id;
             const done = i < activeIndex;
             return (
-              <React.Fragment key={st.id}>
-                {i > 0 && (
-                  <span
-                    className={`hidden md:block w-6 lg:w-10 h-px mx-1 ${
-                      i <= activeIndex ? 'bg-slate-700' : 'bg-black/[0.1]'
-                    }`}
-                  />
-                )}
-                <button
-                  onClick={() => {
-                    setActiveStep(st.id);
-                    if (st.id === 'design' && !chatOpen) setChatOpen(true);
-                  }}
-                  aria-current={active ? 'step' : undefined}
-                  className={`group inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full text-[12.5px] whitespace-nowrap ${
-                    active ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-800 font-medium'
+              <button
+                key={st.id}
+                onClick={() => setActiveStep(st.id)}
+                aria-current={active ? 'step' : undefined}
+                className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-full text-[11.5px] whitespace-nowrap transition ${
+                  active
+                    ? 'bg-slate-900 text-[#f6f4f0] font-semibold shadow-xs'
+                    : done
+                    ? 'bg-black/[0.05] text-slate-700 font-medium'
+                    : 'text-slate-500 font-medium'
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full text-[9.5px] font-mono flex items-center justify-center shrink-0 ${
+                    active
+                      ? 'bg-white/20 text-[#f6f4f0]'
+                      : done
+                      ? 'bg-slate-300 text-slate-800'
+                      : 'border border-black/[0.16] text-slate-500'
                   }`}
                 >
-                  <span
-                    className={`w-[22px] h-[22px] rounded-full text-[10.5px] font-mono flex items-center justify-center transition ${
-                      active
-                        ? 'bg-slate-900 text-[#f6f4f0]'
-                        : done
-                        ? 'bg-slate-200 text-slate-700'
-                        : 'border border-black/[0.14] text-slate-500 group-hover:border-slate-400'
-                    }`}
-                  >
-                    {st.num}
-                  </span>
-                  <span>{st.label}</span>
-                </button>
-              </React.Fragment>
+                  {st.num}
+                </span>
+                <span className="truncate">{st.label}</span>
+              </button>
             );
           })}
         </nav>
-
-        {/* Right: project summary · encyclopedia · local AI chat */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="hidden xl:flex items-center gap-2 text-[11px] text-slate-500 pr-2 mr-1 border-r border-black/[0.07]">
-            <span className="font-semibold text-slate-800">{currentModel.code}</span>
-            <span className="font-mono">대지 {Math.round(project.site.siteArea).toLocaleString()}㎡</span>
-            <span className="font-mono">연면적 {grossArea.toLocaleString()}㎡</span>
-          </div>
-
-          <button
-            onClick={() => setDictOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-black/[0.04] text-[12.5px] font-medium text-slate-600 hover:text-slate-900"
-            title="건축계획 각론 · 30단계 · 164개 건축유형 · 컨셉 워크시트"
-          >
-            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.8} />
-            <span className="hidden sm:inline">각론·사전</span>
-          </button>
-
-          <button
-            onClick={() => setChatOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-medium ${
-              chatOpen
-                ? 'bg-slate-900 text-[#f6f4f0] shadow-xs'
-                : 'bg-white text-slate-800 border border-black/[0.1] hover:border-slate-400 shadow-2xs'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.8} />
-            <span>AI 대화</span>
-            <span className={`w-1.5 h-1.5 rounded-full ${chatOpen ? 'bg-emerald-300' : 'bg-emerald-500'}`} />
-          </button>
-        </div>
       </header>
 
       {/* Main Content + Right Local Conversational AI Drawer */}
@@ -410,6 +452,10 @@ export default function App() {
               onOpenDesignStudy={() => {
                 setActiveStep('design');
                 setDesignSubTab('study');
+              }}
+              onOpenMoodboard={() => {
+                setActiveStep('design');
+                setDesignSubTab('moodboard');
               }}
             />
           )}
