@@ -1,0 +1,77 @@
+{
+  "schema": "archplan.scene/1",
+  "units": "m",
+  "revision": 1,
+  "project": { "name": "샘플 프로젝트", "buildingType": "근린생활시설", "location": "서울 마포구 연남동 223-14", "generatedAt": "2026-12-16T00:00:00Z", "appVersion": "3.2.0" },
+  "groups": [
+    {
+      "id": "site", "label": "대지분석",
+      "layers": [
+        { "name": "AP_SITE_BOUNDARY", "color": [200, 60, 50], "aci": 1, "items": [
+          { "t": "pline", "name": "대지경계", "closed": true, "pts": [[-20, -15, 0], [20, -15, 0], [22, 16, 0], [-19, 15, 0]] },
+          { "t": "text", "at": [0, -18, 0], "h": 1.2, "text": "대지 1,474㎡ · 제2종일반주거" }
+        ]},
+        { "name": "AP_SITE_SETBACK", "color": [120, 120, 120], "aci": 8, "items": [
+          { "t": "pline", "closed": true, "pts": [[-18, -13, 0], [18, -13, 0], [19.5, 13.5, 0], [-17, 13, 0]] }
+        ]},
+        { "name": "AP_SITE_NORTH", "color": [40, 40, 40], "aci": 7, "items": [
+          { "t": "pline", "closed": false, "pts": [[26, 10, 0], [26, 16, 0], [25, 14, 0]] },
+          { "t": "text", "at": [25.6, 17, 0], "h": 1.0, "text": "N" }
+        ]}
+      ]
+    },
+    {
+      "id": "mass", "label": "매스스터디",
+      "levels": [ { "name": "AP 1F", "z": 0 }, { "name": "AP 2F", "z": 3.8 }, { "name": "AP 3F", "z": 7.6 } ],
+      "layers": [
+        { "name": "AP_MASS_PODIUM", "color": [110, 130, 136], "aci": 252, "items": [
+          { "t": "prism", "name": "1F", "pts": [[-15, -10], [15, -10], [15, 10], [-15, 10]], "z0": 0, "z1": 3.8, "meta": { "floor": "1F", "area": 600 } },
+          { "t": "prism", "name": "2F", "pts": [[-15, -10], [15, -10], [15, 10], [-15, 10]], "z0": 3.8, "z1": 7.6, "meta": { "floor": "2F", "area": 600 } }
+        ]},
+        { "name": "AP_MASS_TOWER", "color": [236, 232, 224], "aci": 254, "items": [
+          { "t": "prism", "name": "3F", "pts": [[-12, -8], [12, -8], [12, 6], [-12, 6]], "z0": 7.6, "z1": 11.4, "meta": { "floor": "3F", "area": 336 } }
+        ]}
+      ]
+    },
+    {
+      "id": "zoning", "label": "조닝",
+      "layers": [
+        { "name": "AP_ZONE_Z1", "color": [50, 94, 107], "aci": 5, "alpha": 0.7, "items": [
+          { "t": "prism", "name": "Z1 공용", "pts": [[-15, -10], [0, -10], [0, 10], [-15, 10]], "z0": 0, "z1": 3.6, "meta": { "zone": "Z1", "floor": "1F" } }
+        ]},
+        { "name": "AP_ZONE_Z2", "color": [122, 140, 98], "aci": 3, "alpha": 0.7, "items": [
+          { "t": "prism", "name": "Z2 주기능", "pts": [[0, -10], [15, -10], [15, 10], [0, 10]], "z0": 0, "z1": 3.6, "meta": { "zone": "Z2", "floor": "1F" } }
+        ]}
+      ]
+    },
+    {
+      "id": "program", "label": "스페이스 프로그램",
+      "layers": [
+        { "name": "AP_PROG_Z1", "color": [50, 94, 107], "aci": 5, "items": [
+          { "t": "prism", "name": "로비", "pts": [[40, 0], [48, 0], [48, 8], [40, 8]], "z0": 0, "z1": 1, "meta": { "zone": "Z1", "area": 64, "room": "로비" } },
+          { "t": "text", "at": [44, 4, 1.05], "h": 0.8, "text": "로비 64㎡" }
+        ]}
+      ]
+    },
+    {
+      "id": "plan", "label": "단선 평면",
+      "layers": [
+        { "name": "AP_PLAN_ROOM", "color": [60, 60, 60], "aci": 7, "items": [
+          { "t": "pline", "name": "1F 로비", "closed": true, "pts": [[-15, -10, 0], [-5, -10, 0], [-5, 0, 0], [-15, 0, 0]] },
+          { "t": "text", "at": [-10, -5, 0], "h": 0.6, "text": "로비 100㎡" }
+        ]}
+      ]
+    },
+    {
+      "id": "study", "label": "스케치 스터디",
+      "layers": [
+        { "name": "AP_STUDY_LINE", "color": [30, 28, 26], "aci": 7, "items": [
+          { "t": "pline", "closed": false, "pts": [[-25, 20, 0], [-10, 24, 0], [5, 21, 0]] }
+        ]},
+        { "name": "AP_STUDY_MASS", "color": [200, 150, 80], "aci": 40, "items": [
+          { "t": "prism", "name": "스케치 매스 A", "pts": [[-8, 22], [2, 22], [2, 30], [-8, 30]], "z0": 0, "z1": 12 }
+        ]}
+      ]
+    }
+  ]
+}

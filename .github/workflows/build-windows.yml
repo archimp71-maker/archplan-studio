@@ -22,14 +22,51 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Setup .NET 8 SDK (for Revit 2022–2026 add-ins)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - name: Install dependencies
         run: npm install
+
+      - name: Build SketchUp, CAD & Revit (2022–2026) plugins
+        shell: pwsh
+        run: .\scripts\build_plugins.ps1
+
+      - name: Run plugin & bridge tests
+        shell: pwsh
+        run: |
+          node plugins/cad/test/bridgeLisp.test.cjs
+          node plugins/cad/test/lisp_lint.cjs
+          dotnet run --project plugins/revit/test/MiniJsonTest/MiniJsonTest.csproj -- plugins/sample_scene.json
 
       - name: Typecheck & build web bundle
         run: npm run build:web
 
-      - name: Package Windows Portable EXE & ZIP
+      - name: Package Windows Portable EXE & ZIP (with bundled plugins)
         run: npx electron-builder --win portable zip --x64 --publish never
+
+      - name: Verify bundled plugins inside packaged output
+        shell: pwsh
+        run: |
+          $p = "release\win-unpacked\resources\plugins"
+          $req = @(
+            "$p\ArchPlanBridge_SketchUp.rbz",
+            "$p\sketchup\archplan_bridge.rb",
+            "$p\cad\archplan_bridge.lsp",
+            "$p\cad\ArchPlanBridge.bundle\PackageContents.xml",
+            "$p\revit\ArchPlanBridge.addin.template",
+            "$p\revit\2022\ArchPlanBridge.dll",
+            "$p\revit\2023\ArchPlanBridge.dll",
+            "$p\revit\2024\ArchPlanBridge.dll",
+            "$p\revit\2025\ArchPlanBridge.dll",
+            "$p\revit\2026\ArchPlanBridge.dll"
+          )
+          foreach ($f in $req) {
+            if (-not (Test-Path $f)) { throw "Missing bundled plugin file: $f" }
+          }
+          Write-Host "All 3D plugins verified in $p"
 
       - name: Smoke test packaged Windows EXE
         shell: pwsh

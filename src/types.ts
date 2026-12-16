@@ -356,6 +356,132 @@ export interface ProjectState {
   concept: ConceptWorksheet;
   stepChecks: Record<string, boolean>;
   stepMemos: Record<string, string>;
+  designStudy?: DesignStudyState;
+}
+
+// ======================== v3.2 DESIGN STUDY (sketch / photo / drawing → vector → 3D) ========================
+export type StudySourceKind = 'sketch' | 'photo' | 'drawing';
+export type StudyRole = 'line' | 'mass' | 'site' | 'zone' | 'axis' | 'ignore';
+
+export interface StudyPath {
+  id: string;
+  pts: Point2D[]; // image pixel coordinates (y down)
+  closed: boolean;
+  color: string; // detected stroke / fill color (hex)
+  role: StudyRole;
+  zone?: ZoneCode; // when role === 'zone'
+  floors?: number; // when role === 'mass'
+  label?: string;
+  areaPx?: number;
+}
+
+export interface StudySource {
+  id: string;
+  name: string;
+  kind: StudySourceKind;
+  imageDataUrl: string; // downscaled working image
+  width: number;
+  height: number;
+  metersPerPx: number;
+  offsetM: Point2D; // translation (scene meters) applied after scaling, centroid-aligned
+  rotationDeg: number;
+  paths: StudyPath[];
+  detail: number; // 1..10
+  orthoSnap: boolean;
+  createdAt: string;
+  aiReading?: string;
+}
+
+export interface StudyImport {
+  id: string;
+  host: BridgeHost;
+  at: string;
+  note: string;
+  polylines: { pts: [number, number, number][]; closed: boolean }[];
+}
+
+export interface DesignStudyState {
+  sources: StudySource[];
+  activeSourceId?: string;
+  imports?: StudyImport[];
+  planArrange?: 'stacked' | 'side_by_side';
+  autoSync?: boolean;
+  visionModel?: string;
+}
+
+// ======================== v3.2 BRIDGE (plugins/BRIDGE_PROTOCOL.md) ========================
+export type BridgeHost = 'sketchup' | 'cad' | 'revit';
+export type SceneGroupId = 'site' | 'mass' | 'zoning' | 'program' | 'plan' | 'study';
+
+export type SceneItem =
+  | { t: 'pline'; name?: string; pts: [number, number, number][]; closed: boolean }
+  | {
+      t: 'prism';
+      name?: string;
+      pts: [number, number][];
+      z0: number;
+      z1: number;
+      meta?: { zone?: string; area?: number; floor?: string; room?: string };
+    }
+  | { t: 'text'; name?: string; at: [number, number, number]; text: string; h: number };
+
+export interface SceneLayer {
+  name: string;
+  color: [number, number, number];
+  aci: number;
+  alpha?: number;
+  items: SceneItem[];
+}
+
+export interface SceneGroup {
+  id: SceneGroupId;
+  label: string;
+  levels?: { name: string; z: number }[];
+  layers: SceneLayer[];
+}
+
+export interface BridgeScene {
+  schema: 'archplan.scene/1';
+  units: 'm';
+  revision: number;
+  project: { name: string; buildingType: string; location: string; generatedAt: string; appVersion: string };
+  groups: SceneGroup[];
+}
+
+export interface BridgeHostStatus {
+  connected: boolean;
+  lastSeen: number | null;
+  product: string;
+  pluginVersion: string;
+  lastAck: { seq: number; ok: boolean; message: string; at: number } | null;
+  pending: number;
+}
+
+export interface BridgeStatus {
+  ok: boolean;
+  port: number | null;
+  revision?: number;
+  bridgeDir?: string;
+  hosts: Partial<Record<BridgeHost, BridgeHostStatus>>;
+  selections?: StudyImport[];
+}
+
+export interface PluginDetectResult {
+  pluginsDir: string;
+  bundled: { sketchup: boolean; sketchupRbz: boolean; cad: boolean; cadBundle: boolean; revitYears: string[]; revitTemplate: boolean };
+  sketchup: { versions: { version: string; dir: string; installed: boolean }[]; rbz: string };
+  cad: { autocadBundleInstalled: boolean; autodeskDetected: boolean; lspPath: string; lspInstalled: boolean };
+  revit: { year: string; detected: boolean; bundled: boolean; installed: boolean }[];
+}
+
+export interface PluginInstallResult {
+  ok: boolean;
+  installed?: string[];
+  note?: string;
+  error?: string;
+  lspPath?: string;
+  rbz?: string;
+  results?: Record<string, PluginInstallResult>;
 }
 
 declare global {
@@ -373,6 +499,25 @@ declare global {
       openPath?: (targetPath: string) => Promise<{ ok: boolean; error?: string }>;
       openExternal?: (url: string) => Promise<{ ok: boolean }>;
       lookupJibun?: (address: string, vworldKey?: string) => Promise<JibunLookupResult>;
+      bridgeStatus?: () => Promise<BridgeStatus>;
+      bridgePublish?: (scene: BridgeScene) => Promise<{ ok: boolean; revision?: number }>;
+      bridgeEnqueue?: (
+        host: BridgeHost | 'all',
+        action: 'build' | 'clear' | 'ping',
+        groups?: SceneGroupId[],
+        clear?: boolean
+      ) => Promise<{ ok: boolean; commands?: { seq: number; host: BridgeHost }[]; error?: string }>;
+      bridgeMcp?: (msg: unknown) => Promise<unknown>;
+      onBridgeEvent?: (cb: (payload: { evt: Record<string, unknown>; status: BridgeStatus }) => void) => () => void;
+      pluginsDetect?: () => Promise<PluginDetectResult | null>;
+      pluginsInstall?: (host: BridgeHost | 'all', years?: string[]) => Promise<PluginInstallResult>;
+      pluginsUninstall?: (host: BridgeHost) => Promise<{ ok: boolean }>;
+      pluginsOpenFolder?: (which: 'bundle' | 'bridge' | 'cad') => Promise<{ ok: boolean; error?: string; path?: string }>;
+      saveTextFile?: (
+        filename: string,
+        content: string,
+        filters?: { name: string; extensions: string[] }[]
+      ) => Promise<{ ok: boolean; filePath?: string; canceled?: boolean }>;
     };
   }
 }

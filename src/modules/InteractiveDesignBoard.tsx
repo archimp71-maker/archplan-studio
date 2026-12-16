@@ -13,15 +13,20 @@ import {
   MessageSquare,
   Lightbulb,
   ArrowRight,
+  PenTool,
+  Plug,
 } from 'lucide-react';
 import {
   AppMode,
+  BridgeHost,
+  BridgeStatus,
   DesignAlternative,
   LocalLLMConfig,
   MassingSettings,
   ProgramModel,
   ProgramsData,
   ProjectState,
+  SceneGroupId,
   TaxonomyData,
   ZoneCode,
 } from '../types';
@@ -29,8 +34,10 @@ import { applySetbackToParcel, computePolygonArea, createRectParcel } from '../u
 import { getRelevantEnvFactors } from '../utils/briefEngine';
 import { ZoningModule } from './ZoningModule';
 import { MassingModule } from './MassingModule';
+import { DesignStudyModule } from './DesignStudyModule';
+import { BridgeLinkPanel } from './BridgeLinkPanel';
 
-export type DesignSubTab = 'board' | 'zoning' | 'massing' | 'plan';
+export type DesignSubTab = 'board' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
 
 interface Props {
   mode: AppMode;
@@ -42,6 +49,10 @@ interface Props {
   currentModel: ProgramModel;
   currentMassing: MassingSettings;
   currentLlm: LocalLLMConfig;
+  bridgeStatus: BridgeStatus | null;
+  onRefreshBridge: () => Promise<void>;
+  onPushToHost: (host: BridgeHost | 'all', groups: SceneGroupId[]) => Promise<void>;
+  onClearHost: (host: BridgeHost | 'all', groups: SceneGroupId[]) => Promise<void>;
   onSelectModel: (code: string) => void;
   onUpdateProject: (updater: (prev: ProjectState) => ProjectState) => void;
   onOpenChat: () => void;
@@ -66,6 +77,10 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
   currentModel,
   currentMassing,
   currentLlm,
+  bridgeStatus,
+  onRefreshBridge,
+  onPushToHost,
+  onClearHost,
   onSelectModel,
   onUpdateProject,
   onOpenChat,
@@ -193,23 +208,37 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
         {(
           [
             ['board', LayoutGrid, '통합 보드'],
+            ['study', PenTool, '스케치·벡터'],
             ['zoning', Network, '조닝'],
             ['massing', Box, '3D 법규 매스'],
             ['plan', Grid, '단선 평면'],
+            ['bridge', Plug, '3D 연동'],
           ] as [DesignSubTab, React.ComponentType<{ className?: string; strokeWidth?: number }>, string][]
-        ).map(([id, Icon, label]) => (
-          <button
-            key={id}
-            onClick={() => onChangeSubTab(id)}
-            className={`relative inline-flex items-center gap-1.5 pb-2.5 -mb-px border-b-[1.5px] transition ${
-              activeSubTab === id
-                ? 'border-slate-900 text-slate-900 font-semibold'
-                : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" strokeWidth={1.8} /> {label}
-          </button>
-        ))}
+        ).map(([id, Icon, label]) => {
+          const anyOnline =
+            id === 'bridge' &&
+            (['sketchup', 'cad', 'revit'] as BridgeHost[]).some((h) => bridgeStatus?.hosts?.[h]?.connected);
+          return (
+            <button
+              key={id}
+              onClick={() => onChangeSubTab(id)}
+              className={`relative inline-flex items-center gap-1.5 pb-2.5 -mb-px border-b-[1.5px] transition ${
+                activeSubTab === id
+                  ? 'border-slate-900 text-slate-900 font-semibold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.8} /> {label}
+              {id === 'bridge' && (
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    anyOnline ? 'bg-emerald-500' : bridgeStatus?.ok ? 'bg-amber-400' : 'bg-slate-300'
+                  }`}
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* SUBTAB 1: MIRO-STYLE VISUAL DESIGN BOARD */}
@@ -615,7 +644,21 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
         />
       )}
 
-      {/* SUBTAB 4: SINGLE-LINE CAD PLAN */}
+      {/* SUBTAB 2: DESIGN STUDY (SKETCH / PHOTO / DRAWING -> VECTOR -> 3D) */}
+      {activeSubTab === 'study' && (
+        <DesignStudyModule
+          project={project}
+          currentModel={currentModel}
+          currentMassing={currentMassing}
+          currentLlm={currentLlm}
+          bridgeStatus={bridgeStatus}
+          onUpdateProject={onUpdateProject}
+          onPushToHost={(host, groups) => onPushToHost(host, groups)}
+          onOpenBridgeTab={() => onChangeSubTab('bridge')}
+        />
+      )}
+
+      {/* SUBTAB 5: SINGLE-LINE CAD PLAN */}
       {activeSubTab === 'plan' && (
         <MassingModule
           projectName={project.projectName}
@@ -632,6 +675,20 @@ export const InteractiveDesignBoard: React.FC<Props> = ({
           onChangePlanLayoutType={(planLayoutType) => onUpdateProject((p) => ({ ...p, planLayoutType }))}
           corridorWidth={project.corridorWidth || 2.4}
           onChangeCorridorWidth={(corridorWidth) => onUpdateProject((p) => ({ ...p, corridorWidth }))}
+        />
+      )}
+
+      {/* SUBTAB 6: 3D BRIDGE (SKETCHUP / CAD / REVIT + PLUGIN INSTALLER) */}
+      {activeSubTab === 'bridge' && (
+        <BridgeLinkPanel
+          project={project}
+          currentModel={currentModel}
+          bridgeStatus={bridgeStatus}
+          onRefreshBridge={onRefreshBridge}
+          onPushToHost={onPushToHost}
+          onClearHost={onClearHost}
+          onUpdateProject={onUpdateProject}
+          onJumpToStudy={() => onChangeSubTab('study')}
         />
       )}
     </div>

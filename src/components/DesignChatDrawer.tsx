@@ -25,10 +25,10 @@ interface Props {
 
 const QUICK_PROMPTS = [
   '5층 테라스형 대안 B 생성',
+  '스케치업에 대지·매스·조닝 보내줘',
   '편복도형으로 변경하고 복도폭 2.8m',
-  '전면 이격 3m, 층고 4.2m로 조정',
   '설계공모 모의 심사 해줘',
-  '조례·지침서에서 주차·일조 기준 검색',
+  '3D 연동 상태 확인',
 ];
 
 export const DesignChatDrawer: React.FC<Props> = ({

@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Keep all build outputs (bin/obj) out of the source folders.
+    Each Revit version gets its own intermediate folder so restores for
+    net48 (2022-2024) and net8.0-windows (2025+) never collide.
+  -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
+    <ArchPlanBuildRoot>$(MSBuildThisFileDirectory).build\</ArchPlanBuildRoot>
+    <BaseIntermediateOutputPath>$(ArchPlanBuildRoot)obj\$(MSBuildProjectName)\$(RevitVersion)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(ArchPlanBuildRoot)bin\$(MSBuildProjectName)\$(RevitVersion)\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

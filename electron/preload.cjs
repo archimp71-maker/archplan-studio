@@ -14,4 +14,19 @@ contextBridge.exposeInMainWorld('archplanAPI', {
   openPath: (targetPath) => ipcRenderer.invoke('open-path', targetPath),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   lookupJibun: (address, vworldKey) => ipcRenderer.invoke('lookup-jibun', { address, vworldKey }),
+  // v3.2.0 ArchPlan Bridge (SketchUp / CAD / Revit live link, local only)
+  bridgeStatus: () => ipcRenderer.invoke('bridge-status'),
+  bridgePublish: (scene) => ipcRenderer.invoke('bridge-publish', scene),
+  bridgeEnqueue: (host, action, groups, clear) => ipcRenderer.invoke('bridge-enqueue', { host, action, groups, clear }),
+  bridgeMcp: (msg) => ipcRenderer.invoke('bridge-mcp', msg),
+  onBridgeEvent: (cb) => {
+    const handler = (_e, payload) => cb(payload);
+    ipcRenderer.on('bridge-event', handler);
+    return () => ipcRenderer.removeListener('bridge-event', handler);
+  },
+  pluginsDetect: () => ipcRenderer.invoke('plugins-detect'),
+  pluginsInstall: (host, years) => ipcRenderer.invoke('plugins-install', { host, years }),
+  pluginsUninstall: (host) => ipcRenderer.invoke('plugins-uninstall', host),
+  pluginsOpenFolder: (which) => ipcRenderer.invoke('plugins-open-folder', which),
+  saveTextFile: (filename, content, filters) => ipcRenderer.invoke('save-text-file', { filename, content, filters }),
 });

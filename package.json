@@ -1,13 +1,14 @@
 {
   "name": "archplan-studio",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "author": "ArchPlan Studio",
-  "description": "맞춤형 건축계획 · 대화형 로컬 AGI 디자인 보드 · CAD/3D (ArchPlan AGI Studio)",
+  "description": "맞춤형 건축계획 · 스케치 벡터 디자인 스터디 · SketchUp/CAD/Revit 로컬 연동 (ArchPlan Studio)",
   "main": "electron/main.cjs",
   "homepage": "./",
   "scripts": {
     "dev": "vite",
     "build:data": "python3 scripts/build_data.py",
+    "build:plugins": "bash scripts/build_plugins.sh",
     "build:web": "tsc --noEmit && vite build",
     "build": "npm run build:web",
     "build:win": "npm run build:web && electron-builder --win portable zip",
@@ -46,6 +47,15 @@
     "files": [
       "dist/**/*",
       "electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "plugins/dist",
+        "to": "plugins",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "win": {
       "target": [

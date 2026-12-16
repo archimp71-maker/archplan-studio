@@ -1,23 +1,26 @@
 import {
+  BridgeHost,
   DesignAlternative,
   MassingSettings,
   ProgramModel,
   ProjectState,
   RagDocument,
   RoomItem,
+  SceneGroupId,
   ZoneCode,
 } from '../types';
 import { applySetbackToParcel, computePolygonArea, createRectParcel } from './cadastralVector';
 import { findTemplateForModel, synthesizeAdaptiveProgram } from './briefEngine';
 import { DEFAULT_LLM_CONFIG, runLocalLlm } from './localLlm';
 import { buildRagPromptContext, searchRagDocs } from './localRag';
+import { buildBridgeScene } from './bridgeScene';
 
 export interface AgentTurnResult {
   reply: string;
   patch: Partial<ProjectState>;
   actionsApplied: string[];
   citations: string[];
-  switchDesignTab?: 'board' | 'zoning' | 'massing' | 'plan';
+  switchDesignTab?: 'board' | 'study' | 'zoning' | 'massing' | 'plan' | 'bridge';
 }
 
 const DEFAULT_MASSING: MassingSettings = {
@@ -351,6 +354,110 @@ export async function runDesignTurn(
     }
   }
 
+  // 8.5 Local 3D Bridge / MCP commands (SketchUp / CAD / Revit — 100% offline loopback)
+  let bridgeSummary = '';
+  const wantsSketchStudy = /스케치.*(?:벡터|변환|스터디)|사진.*벡터|벡터.*스터디/.test(text);
+  if (wantsSketchStudy) {
+    switchDesignTab = 'study';
+    actionsApplied.push('스케치·벡터 스터디 열기');
+    bridgeSummary =
+      '✏️ **스케치·벡터 스터디** 탭을 열었습니다. 손스케치·사진·그림을 첨부하면 선과 매스 영역이 자동 벡터화되어 SketchUp·CAD·Revit으로 바로 보낼 수 있습니다.';
+  }
+
+  const hostSketchup = /스케치업|스캐치업|sketchup/i.test(text);
+  const hostCad = /캐드|오토캐드|zwcad|bricscad|\bcad\b/i.test(text);
+  const hostRevit = /레빗|revit/i.test(text);
+  const hostAll = /모든\s*3d|전체\s*3d|3d\s*전송|3d\s*동기화|3d\s*빌드/i.test(text);
+  const wantsBridgeStatus = /3d\s*(?:연동|연결|상태|브리지)|플러그인\s*(?:상태|설치)/i.test(text);
+  const wantsBridgeClear = (hostSketchup || hostCad || hostRevit || hostAll) && /지워|삭제|정리|비워|clear/i.test(text);
+  const wantsBridgeSend =
+    (hostSketchup || hostCad || hostRevit || hostAll) &&
+    !wantsBridgeClear &&
+    /보내|전송|빌드|연동|동기화|반영|열어|생성|그려|만들|내보내|push|build|sync/i.test(text);
+
+  if (wantsBridgeSend || wantsBridgeClear || wantsBridgeStatus) {
+    const groups: SceneGroupId[] = [];
+    if (/대지|지적|이격|사이트|site/i.test(text)) groups.push('site');
+    if (/매스|볼륨|덩어리|mass/i.test(text)) groups.push('mass');
+    if (/조닝|조능|영역|존|zoning/i.test(text)) groups.push('zoning');
+    if (/스페이스|프로그램|실별|program/i.test(text)) groups.push('program');
+    if (/평면|단선|plan/i.test(text)) groups.push('plan');
+    if (/스케치(?!업)|스터디|벡터|study/i.test(text)) groups.push('study');
+    const targetGroups: SceneGroupId[] =
+      groups.length > 0 ? groups : ['site', 'mass', 'zoning', 'program', 'plan', 'study'];
+
+    const targetHosts: (BridgeHost | 'all')[] = [];
+    if (hostAll) targetHosts.push('all');
+    else {
+      if (hostSketchup) targetHosts.push('sketchup');
+      if (hostCad) targetHosts.push('cad');
+      if (hostRevit) targetHosts.push('revit');
+    }
+
+    const api = typeof window !== 'undefined' ? window.archplanAPI : undefined;
+    if (wantsBridgeStatus && !wantsBridgeSend && !wantsBridgeClear) {
+      switchDesignTab = 'bridge';
+      if (api?.bridgeMcp) {
+        try {
+          const resp = (await api.bridgeMcp({
+            jsonrpc: '2.0',
+            id: Date.now(),
+            method: 'tools/call',
+            params: { name: 'list_hosts', arguments: {} },
+          })) as { result?: { content?: { text?: string }[] } };
+          const raw = resp?.result?.content?.[0]?.text;
+          const hosts = raw ? (JSON.parse(raw) as Record<string, { connected: boolean; product?: string }>) : {};
+          const lines = (['sketchup', 'cad', 'revit'] as BridgeHost[]).map((h) => {
+            const st = hosts[h];
+            const nm = h === 'sketchup' ? 'SketchUp' : h === 'cad' ? 'CAD (AutoCAD/ZWCAD/BricsCAD)' : 'Revit';
+            return `- **${nm}**: ${st?.connected ? `연결됨 (${st.product || 'Live'})` : '대기 중 (플러그인 라이브 링크 ON 필요)'}`;
+          });
+          bridgeSummary = `🔌 **로컬 3D 브리지(MCP) 상태**\n${lines.join('\n')}`;
+        } catch {
+          bridgeSummary = '🔌 **3D 연동** 탭을 열었습니다. 연결 상태와 플러그인 설치를 확인하세요.';
+        }
+      } else {
+        bridgeSummary = '🔌 **3D 연동** 탭을 열었습니다. Windows EXE에서 실행하면 로컬 MCP 브리지(127.0.0.1:47800)가 자동 활성화됩니다.';
+      }
+      actionsApplied.push('3D 브리지 상태 조회');
+    } else if (targetHosts.length > 0) {
+      const toolName = wantsBridgeClear ? 'clear_in_host' : 'build_in_host';
+      const hostLabel = targetHosts
+        .map((h) => (h === 'all' ? 'SketchUp·CAD·Revit 전체' : h === 'sketchup' ? 'SketchUp' : h === 'cad' ? 'CAD' : 'Revit'))
+        .join(', ');
+      const grpLabelMap: Record<SceneGroupId, string> = {
+        site: '대지분석',
+        mass: '매스',
+        zoning: '조닝',
+        program: '스페이스프로그램',
+        plan: '단선평면',
+        study: '스케치스터디',
+      };
+      const grpLabels = targetGroups.map((g) => grpLabelMap[g]).join('·');
+
+      if (api?.bridgePublish && api?.bridgeMcp) {
+        const scene = buildBridgeScene(workingProject, currentModel);
+        await api.bridgePublish(scene);
+        for (const h of targetHosts) {
+          await api.bridgeMcp({
+            jsonrpc: '2.0',
+            id: Date.now(),
+            method: 'tools/call',
+            params: { name: toolName, arguments: { host: h, groups: targetGroups } },
+          });
+        }
+        actionsApplied.push(`${hostLabel} ${wantsBridgeClear ? '정리' : 'MCP 전송'} (${grpLabels})`);
+        bridgeSummary = wantsBridgeClear
+          ? `🧹 **${hostLabel}**의 ArchPlan 요소 정리 명령을 로컬 MCP 브리지로 전송했습니다.`
+          : `🚀 **${hostLabel}**에 **${grpLabels}** 3D 씬을 로컬 MCP 브리지로 전송했습니다.\n• 라이브 링크가 켜져 있으면 2초 내 자동 반영됩니다. (CAD는 \`APSYNC\`로 즉시 반영)`;
+      } else {
+        actionsApplied.push(`${hostLabel} 전송 대기 (3D 연동 탭)`);
+        bridgeSummary = `🔌 **3D 연동** 탭으로 이동했습니다. Windows EXE에서 실행하면 **${hostLabel}**에 **${grpLabels}**가 로컬 MCP로 바로 전송되며, 지금도 통합 DXF·OBJ·scene.json을 내려받을 수 있습니다.`;
+        switchDesignTab = 'bridge';
+      }
+    }
+  }
+
   // 9. Local RAG lookup against uploaded ordinances / briefs / registry
   const ragDocs: RagDocument[] = [...(project.ragDocs || [])];
   if (project.brief?.rawText && !ragDocs.some((d) => d.kind === 'brief')) {
@@ -374,6 +481,7 @@ export async function runDesignTurn(
       `실시간 모델에 **${actionsApplied.join(', ')}** 을(를) 반영했습니다.\n현재 제원: 지상 **${nextSite.floorsAbove}층** · 건폐율 **${metrics.bcrPct}%** (한도 ${nextSite.bcrLimit}%) · 용적률 **${metrics.farPct}%** (한도 ${nextSite.farLimit}%) · 연면적 **${metrics.grossArea.toLocaleString()}㎡** · 법정 주차 약 **${metrics.reqParking}대**.`
     );
   }
+  if (bridgeSummary) replyParts.push(bridgeSummary);
   if (altSummary) replyParts.push(altSummary);
   if (wantsCritique) replyParts.push(buildMockJuryCritique(workingProject, currentModel));
 

@@ -49,6 +49,7 @@ interface Props {
   currentLlm: LocalLLMConfig;
   onUpdateProject: (updater: (prev: ProjectState) => ProjectState) => void;
   onNextStep: () => void;
+  onOpenDesignStudy?: () => void;
 }
 
 const { zoningDistricts } = regulationsJson;
@@ -61,6 +62,7 @@ export const StudioInputStep: React.FC<Props> = ({
   currentLlm,
   onUpdateProject,
   onNextStep,
+  onOpenDesignStudy,
 }) => {
   const [briefDraft, setBriefDraft] = useState<string>(project.brief?.rawText || '');
   const [briefSource, setBriefSource] = useState<string>(project.brief?.sourceName || '요구서 직접 입력');
@@ -682,29 +684,39 @@ export const StudioInputStep: React.FC<Props> = ({
           />
 
           {currentMassing.sketchImageDataUrl ? (
-            <div className="relative rounded-xl border border-black/[0.08] overflow-hidden bg-slate-100 h-44">
-              <img
-                src={currentMassing.sketchImageDataUrl}
-                alt="개념 스케치"
-                className="w-full h-full object-contain"
-              />
-              <button
-                onClick={() =>
-                  onUpdateProject((p) => ({
-                    ...p,
-                    massing: { ...(p.massing || currentMassing), sketchImageDataUrl: undefined },
-                  }))
-                }
-                className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold hover:bg-rose-600"
-              >
-                제거
-              </button>
+            <div className="space-y-2">
+              <div className="relative rounded-xl border border-black/[0.08] overflow-hidden bg-slate-100 h-44">
+                <img
+                  src={currentMassing.sketchImageDataUrl}
+                  alt="개념 스케치"
+                  className="w-full h-full object-contain"
+                />
+                <button
+                  onClick={() =>
+                    onUpdateProject((p) => ({
+                      ...p,
+                      massing: { ...(p.massing || currentMassing), sketchImageDataUrl: undefined },
+                    }))
+                  }
+                  className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 text-white text-[10px] font-semibold hover:bg-rose-600"
+                >
+                  제거
+                </button>
+              </div>
+              {onOpenDesignStudy && (
+                <button
+                  onClick={onOpenDesignStudy}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-slate-900 text-[#f6f4f0] text-xs font-medium hover:bg-slate-800"
+                >
+                  <Wand2 className="w-3.5 h-3.5" /> 이 스케치·사진을 벡터로 변환해 3D(SketchUp·CAD·Revit) 스터디 열기
+                </button>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-black/[0.12] bg-white h-32 flex flex-col items-center justify-center text-center p-4 text-xs text-slate-500">
-              <div>손스케치 이미지를 올리거나 위 '내장 레퍼런스'에서 컨셉 보드를 선택하세요.</div>
+              <div>손스케치·현장사진·그림을 올리거나 위 '내장 레퍼런스'에서 컨셉 보드를 선택하세요.</div>
               <div className="text-[11px] text-slate-400 mt-1">
-                3단계 디자인 보드에서 직접 스케치하고 AI 대화로 3D 매스를 발전시킬 수 있습니다.
+                3단계 [스케치·벡터]에서 일러스트처럼 벡터 변환 후 SketchUp·CAD·Revit 3D 매스로 바로 연동합니다.
               </div>
             </div>
           )}

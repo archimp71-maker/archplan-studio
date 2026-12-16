@@ -1,5 +1,7 @@
 node_modules/
 dist/
 release/
+plugins/dist/
+plugins/revit/.build/
 *.local
 .DS_Store

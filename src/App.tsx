@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Compass,
   FileInput,
@@ -12,6 +12,7 @@ import {
   Building2,
   Lightbulb,
   Image as ImageIcon,
+  Plug,
 } from 'lucide-react';
 import taxonomyJson from './data/taxonomy.json';
 import programsJson from './data/programs.json';
@@ -19,20 +20,26 @@ import processJson from './data/process.json';
 import mindmapJson from './data/mindmap.json';
 import {
   AppMode,
+  BridgeHost,
+  BridgeStatus,
   ChatMessage,
   MassingSettings,
   MindmapNode,
   ProcessData,
   ProgramsData,
   ProjectState,
+  SceneGroupId,
   StudioStepId,
+  StudyImport,
   TaxonomyData,
 } from './types';
 import { DEFAULT_LLM_CONFIG } from './utils/localLlm';
 import { findParkingForMajor, synthesizeAdaptiveProgram } from './utils/briefEngine';
+import { buildBridgeScene } from './utils/bridgeScene';
 import { StudioInputStep } from './modules/StudioInputStep';
 import { AdaptivePlanStep } from './modules/AdaptivePlanStep';
 import { DesignSubTab, InteractiveDesignBoard } from './modules/InteractiveDesignBoard';
+import { BridgeLinkPanel } from './modules/BridgeLinkPanel';
 import { DesignChatDrawer } from './components/DesignChatDrawer';
 import { ProcessModule } from './modules/ProcessModule';
 import { TaxonomyModule } from './modules/TaxonomyModule';
@@ -122,10 +129,12 @@ export default function App() {
   const [mode, setMode] = useState<AppMode>('practice');
   const [activeStep, setActiveStep] = useState<StudioStepId>('input');
   const [designSubTab, setDesignSubTab] = useState<DesignSubTab>('board');
-  const [outputSubTab, setOutputSubTab] = useState<'export' | 'reference'>('export');
+  const [outputSubTab, setOutputSubTab] = useState<'export' | 'reference' | 'plugins'>('export');
   const [chatOpen, setChatOpen] = useState<boolean>(false);
   const [dictOpen, setDictOpen] = useState<boolean>(false);
   const [dictTab, setDictTab] = useState<'taxonomy' | 'process' | 'concept'>('taxonomy');
+  const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus | null>(null);
+  const [bridgeToast, setBridgeToast] = useState<string>('');
 
   const [project, setProject] = useState<ProjectState>(() => {
     try {
@@ -152,6 +161,82 @@ export default function App() {
     programsData.models.find((m) => m.code === project.selectedModelCode) || programsData.models[0];
   const currentMassing = project.massing || DEFAULT_MASSING;
   const currentLlm = project.llmConfig || DEFAULT_LLM_CONFIG;
+
+  const refreshBridgeStatus = useCallback(async () => {
+    if (!window.archplanAPI?.bridgeStatus) return;
+    try {
+      const st = await window.archplanAPI.bridgeStatus();
+      setBridgeStatus(st);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Subscribe to host events (hello / ack / incoming selection geometry)
+  useEffect(() => {
+    refreshBridgeStatus();
+    if (!window.archplanAPI?.onBridgeEvent) return;
+    const unsub = window.archplanAPI.onBridgeEvent(({ evt, status }) => {
+      setBridgeStatus(status);
+      if (evt?.type === 'selection' && status?.selections?.length) {
+        const latest: StudyImport = status.selections[status.selections.length - 1];
+        setProject((p) => {
+          const prev = p.designStudy || { sources: [] };
+          const cur = prev.imports || [];
+          if (cur.some((x) => x.id === latest.id)) return p;
+          return {
+            ...p,
+            designStudy: { ...prev, imports: [...cur, latest].slice(-10) },
+          };
+        });
+        setBridgeToast(`${latest.host.toUpperCase()}에서 폴리선 ${latest.polylines.length}개가 도착했습니다.`);
+      }
+    });
+    return unsub;
+  }, [refreshBridgeStatus]);
+
+  // Debounced auto-publish of the 3D BridgeScene so SketchUp/CAD/Revit & offline scene.json/scene.lsp stay fresh
+  useEffect(() => {
+    if (!window.archplanAPI?.bridgePublish) return;
+    const t = setTimeout(async () => {
+      try {
+        const scene = buildBridgeScene(project, currentModel);
+        await window.archplanAPI?.bridgePublish?.(scene);
+        const st = await window.archplanAPI?.bridgeStatus?.();
+        if (st) setBridgeStatus(st);
+      } catch {
+        /* ignore */
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [project, currentModel]);
+
+  const handlePushToHost = useCallback(
+    async (host: BridgeHost | 'all', groups: SceneGroupId[]) => {
+      const scene = buildBridgeScene(project, currentModel);
+      if (window.archplanAPI?.bridgePublish && window.archplanAPI?.bridgeEnqueue) {
+        await window.archplanAPI.bridgePublish(scene);
+        await window.archplanAPI.bridgeEnqueue(host, 'build', groups, true);
+        await refreshBridgeStatus();
+        const label = host === 'all' ? 'SketchUp·CAD·Revit' : host.toUpperCase();
+        setBridgeToast(`${label}에 ${groups.length}개 레이어 그룹 전송 완료 (라이브 링크 ON 시 자동 반영).`);
+      } else {
+        setBridgeToast('웹 미리보기에서는 3D 연동 탭의 통합 DXF/OBJ/scene.json 내보내기를 사용하세요. (EXE에서 라이브 연동 지원)');
+      }
+    },
+    [project, currentModel, refreshBridgeStatus]
+  );
+
+  const handleClearHost = useCallback(
+    async (host: BridgeHost | 'all', groups: SceneGroupId[]) => {
+      if (window.archplanAPI?.bridgeEnqueue) {
+        await window.archplanAPI.bridgeEnqueue(host, 'clear', groups, true);
+        await refreshBridgeStatus();
+        setBridgeToast(`${host.toUpperCase()} ArchPlan 요소 정리 명령 전송 완료.`);
+      }
+    },
+    [refreshBridgeStatus]
+  );
 
   const handleSelectModel = (code: string, jumpToPlan = false) => {
     const m = programsData.models.find((x) => x.code === code);
@@ -215,7 +300,7 @@ export default function App() {
             <div className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
               ArchPlan <span className="font-normal text-slate-500">Studio</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.1 · Local AGI</div>
+            <div className="text-[10px] text-slate-400 mt-1 tracking-[0.08em] uppercase">v3.2 · Local AGI + 3D</div>
           </div>
           <span className="hidden sm:block w-px h-6 bg-black/[0.08] mx-1" />
           <input
@@ -304,6 +389,15 @@ export default function App() {
       {/* Main Content + Right Local Conversational AI Drawer */}
       <div className="flex-1 flex flex-col lg:flex-row">
         <main key={activeStep} className="flex-1 px-4 sm:px-8 py-6 max-w-6xl w-full mx-auto min-w-0 animate-rise">
+          {bridgeToast && (
+            <div className="no-print mb-4 px-4 py-2.5 rounded-xl bg-slate-900 text-[#f6f4f0] text-xs flex items-center justify-between gap-2 shadow-sm">
+              <span>{bridgeToast}</span>
+              <button onClick={() => setBridgeToast('')} className="text-[11px] text-slate-300 hover:text-white">
+                닫기
+              </button>
+            </div>
+          )}
+
           {activeStep === 'input' && (
             <StudioInputStep
               project={project}
@@ -313,6 +407,10 @@ export default function App() {
               currentLlm={currentLlm}
               onUpdateProject={(updater) => setProject(updater)}
               onNextStep={() => setActiveStep('plan')}
+              onOpenDesignStudy={() => {
+                setActiveStep('design');
+                setDesignSubTab('study');
+              }}
             />
           )}
 
@@ -343,6 +441,10 @@ export default function App() {
               currentModel={currentModel}
               currentMassing={currentMassing}
               currentLlm={currentLlm}
+              bridgeStatus={bridgeStatus}
+              onRefreshBridge={refreshBridgeStatus}
+              onPushToHost={handlePushToHost}
+              onClearHost={handleClearHost}
               onSelectModel={(code) => handleSelectModel(code, false)}
               onUpdateProject={(updater) => setProject(updater)}
               onOpenChat={() => setChatOpen(true)}
@@ -355,11 +457,11 @@ export default function App() {
               <div>
                 <div className="eyebrow">Step 04 · Output & Library</div>
                 <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-slate-900 mt-1.5">
-                  출력 · 자료실
+                  출력 · 자료실 · 3D 플러그인
                 </h2>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
-                <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full text-[12.5px] font-medium">
+                <div className="flex flex-wrap items-center gap-1 bg-black/[0.04] p-1 rounded-full text-[12.5px] font-medium">
                   <button
                     onClick={() => setOutputSubTab('export')}
                     className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full transition ${
@@ -367,6 +469,14 @@ export default function App() {
                     }`}
                   >
                     <Download className="w-3.5 h-3.5" /> 보고서 출력 · 마인드맵 · 로컬 Ollama
+                  </button>
+                  <button
+                    onClick={() => setOutputSubTab('plugins')}
+                    className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full transition ${
+                      outputSubTab === 'plugins' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Plug className="w-3.5 h-3.5" /> 3D 플러그인 설치 · 연동 (SketchUp · CAD · Revit)
                   </button>
                   <button
                     onClick={() => setOutputSubTab('reference')}
@@ -378,7 +488,7 @@ export default function App() {
                   </button>
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  100% 로컬 자동 저장 · PDF / Excel / DXF / OBJ / JSON 지원
+                  100% 로컬 자동 저장 · SVG / DXF / OBJ / PDF / Excel / JSON 지원
                 </div>
               </div>
 
@@ -390,6 +500,20 @@ export default function App() {
                   currentModel={currentModel}
                   onImportProject={(imported) => setProject(imported)}
                   onChangeLlmConfig={(llmConfig) => setProject((p) => ({ ...p, llmConfig }))}
+                />
+              ) : outputSubTab === 'plugins' ? (
+                <BridgeLinkPanel
+                  project={project}
+                  currentModel={currentModel}
+                  bridgeStatus={bridgeStatus}
+                  onRefreshBridge={refreshBridgeStatus}
+                  onPushToHost={handlePushToHost}
+                  onClearHost={handleClearHost}
+                  onUpdateProject={(updater) => setProject(updater)}
+                  onJumpToStudy={() => {
+                    setActiveStep('design');
+                    setDesignSubTab('study');
+                  }}
                 />
               ) : (
                 <ReferenceModule
@@ -403,7 +527,7 @@ export default function App() {
                       massing: { ...(p.massing || DEFAULT_MASSING), sketchImageDataUrl: dataUrl },
                     }));
                     setActiveStep('design');
-                    setDesignSubTab('board');
+                    setDesignSubTab('study');
                   }}
                 />
               )}

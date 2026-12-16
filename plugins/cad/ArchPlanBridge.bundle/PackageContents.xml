@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage
+  SchemaVersion="1.0"
+  AutodeskProduct="AutoCAD"
+  ProductType="Application"
+  Name="ArchPlan Bridge"
+  Description="ArchPlan Studio local 3D/CAD bridge (offline)"
+  AppVersion="1.0.0"
+  Author="ArchPlan Studio"
+  ProductCode="{7C42B5E1-8D2A-4F6C-9A11-47800CAD0100}"
+  UpgradeCode="{7C42B5E1-8D2A-4F6C-9A11-47800CAD0001}">
+  <CompanyDetails Name="ArchPlan Studio" />
+  <Components Description="AutoLISP Bridge for AutoCAD 2013+ (x64)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R19.0" />
+    <ComponentEntry
+      AppName="ArchPlanBridge"
+      Version="1.0.0"
+      ModuleName="./Contents/archplan_bridge.lsp"
+      AppDescription="ArchPlan Studio offline bridge commands (APBUILD, APSYNC, APSEND, APHELP)"
+      LoadOnAutoCADStartup="True"
+      LoadOnCommandInvocation="True">
+      <Commands GroupName="ARCHPLAN_BRIDGE">
+        <Command Local="APCONNECT" Global="APCONNECT" />
+        <Command Local="APBUILD" Global="APBUILD" />
+        <Command Local="APSITE" Global="APSITE" />
+        <Command Local="APMASS" Global="APMASS" />
+        <Command Local="APZONE" Global="APZONE" />
+        <Command Local="APPROG" Global="APPROG" />
+        <Command Local="APPLAN" Global="APPLAN" />
+        <Command Local="APSTUDY" Global="APSTUDY" />
+        <Command Local="APLIVE" Global="APLIVE" />
+        <Command Local="APSYNC" Global="APSYNC" />
+        <Command Local="APSEND" Global="APSEND" />
+        <Command Local="APCLEAR" Global="APCLEAR" />
+        <Command Local="APHELP" Global="APHELP" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

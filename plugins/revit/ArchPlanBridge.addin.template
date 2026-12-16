@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>ArchPlan Bridge</Name>
+    <Assembly>{{ASSEMBLY_PATH}}</Assembly>
+    <AddInId>9E7D4A1F-6B2C-4E81-A53B-47800A0C3201</AddInId>
+    <FullClassName>ArchPlan.Bridge.App</FullClassName>
+    <VendorId>ARCHPLAN</VendorId>
+    <VendorDescription>ArchPlan Studio — Offline Local 3D Bridge</VendorDescription>
+  </AddIn>
+</RevitAddIns>

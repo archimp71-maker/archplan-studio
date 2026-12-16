@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan Studio v3.1 — 맞춤형 건축계획 · 대화형 디자인 보드',
+    title: 'ArchPlan Studio v3.2 — 디자인 스터디 · SketchUp/CAD/Revit 연동',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -112,6 +112,12 @@ function createWindow() {
           })()
         `);
         console.log('SMOKE_TEST_INFO:', JSON.stringify(info));
+        try {
+          console.log('SMOKE_BRIDGE:', JSON.stringify(bridge ? bridge.status() : null));
+          console.log('SMOKE_PLUGINS:', JSON.stringify(installer ? installer.detect().bundled : null));
+        } catch (e) {
+          console.log('SMOKE_BRIDGE_ERROR:', String(e));
+        }
         if (info.textLen > 100 && info.hasHeader) {
           console.log('SMOKE_TEST_PASSED');
           app.exit(0);
@@ -136,8 +142,40 @@ process.on('uncaughtException', (err) => {
   }
 });
 
-app.whenReady().then(() => {
+// ======================== ARCHPLAN BRIDGE (v3.2.0) ========================
+// Loopback-only link to SketchUp / CAD / Revit plugins (plugins/BRIDGE_PROTOCOL.md)
+const { createBridge } = require('./bridgeServer.cjs');
+const { createInstaller } = require('./pluginInstaller.cjs');
+
+let bridge = null;
+let installer = null;
+
+function pluginsResourceDir() {
+  const packaged = path.join(process.resourcesPath || '', 'plugins');
+  if (app.isPackaged && fs.existsSync(packaged)) return packaged;
+  return path.join(__dirname, '..', 'plugins', 'dist');
+}
+
+async function startBridge() {
+  try {
+    const appDataDir = app.getPath('appData');
+    installer = createInstaller({ pluginsDir: pluginsResourceDir(), appDataDir });
+    bridge = createBridge({
+      appVersion: app.getVersion(),
+      bridgeDir: path.join(appDataDir, 'ArchPlan', 'bridge'),
+      onEvent: (evt, status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('bridge-event', { evt, status });
+      },
+    });
+    await bridge.start();
+  } catch (err) {
+    console.error('Bridge start failed:', err);
+  }
+}
+
+app.whenReady().then(async () => {
   registerAppProtocol();
+  await startBridge();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -146,6 +184,49 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('will-quit', () => {
+  if (bridge) bridge.stop();
+});
+
+ipcMain.handle('bridge-status', async () => (bridge ? bridge.status() : { ok: false, port: null, hosts: {} }));
+ipcMain.handle('bridge-publish', async (_e, scene) => (bridge ? bridge.publishScene(scene) : { ok: false }));
+ipcMain.handle('bridge-enqueue', async (_e, { host, action, groups, clear }) =>
+  bridge ? { ok: true, commands: bridge.enqueue(host, action, groups, clear) } : { ok: false, error: 'bridge offline' }
+);
+ipcMain.handle('bridge-mcp', async (_e, msg) => (bridge ? bridge.handleRpc(msg) : null));
+ipcMain.handle('plugins-detect', async () => (installer ? installer.detect() : null));
+ipcMain.handle('plugins-install', async (_e, { host, years }) =>
+  installer ? installer.install(host, { years }) : { ok: false, error: 'installer unavailable' }
+);
+ipcMain.handle('plugins-uninstall', async (_e, host) => (installer ? installer.uninstall(host) : { ok: false }));
+ipcMain.handle('plugins-open-folder', async (_e, which) => {
+  try {
+    const appDataDir = app.getPath('appData');
+    const map = {
+      bundle: pluginsResourceDir(),
+      bridge: path.join(appDataDir, 'ArchPlan', 'bridge'),
+      cad: path.join(appDataDir, 'ArchPlan', 'plugins', 'cad'),
+    };
+    const target = map[which] || map.bundle;
+    fs.mkdirSync(target, { recursive: true });
+    const err = await shell.openPath(target);
+    return { ok: !err, error: err || undefined, path: target };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+});
+ipcMain.handle('save-text-file', async (_e, { filename, content, filters }) => {
+  if (!mainWindow) return { ok: false };
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: '파일 저장',
+    defaultPath: filename,
+    filters: filters || [{ name: 'All', extensions: ['*'] }],
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+  fs.writeFileSync(filePath, content, 'utf-8');
+  return { ok: true, filePath };
 });
 
 // Native PDF export using Chromium printToPDF
