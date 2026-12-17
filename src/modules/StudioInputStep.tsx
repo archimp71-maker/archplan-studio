@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   MapPin,
@@ -17,10 +17,14 @@ import {
   Image as ImageIcon,
   Wand2,
   KeyRound,
+  Building2,
+  ClipboardCheck,
+  Loader2,
 } from 'lucide-react';
 import regulationsJson from '../data/regulations.json';
 import conceptCollectionJson from '../data/conceptCollection.json';
 import {
+  BriefFieldKey,
   LocalLLMConfig,
   MassingSettings,
   ProgramModel,
@@ -30,14 +34,14 @@ import {
 } from '../types';
 import {
   COMPETITION_TEMPLATES,
-  findParkingForMajor,
+  applyBriefAnalysisToProject,
   getRelevantEnvFactors,
   matchZoningDistrictByName,
   parseBriefText,
   synthesizeAdaptiveProgram,
 } from '../utils/briefEngine';
 import { computePolygonArea, scalePolygonToArea } from '../utils/cadastralVector';
-import { extractTextFromPdfFile } from '../utils/registryParser';
+import { extractDocumentText } from '../utils/docExtractor';
 import { maskPII } from '../utils/localRag';
 import { SiteRegistryModule } from './SiteRegistryModule';
 
@@ -68,6 +72,9 @@ export const StudioInputStep: React.FC<Props> = ({
 }) => {
   const [briefDraft, setBriefDraft] = useState<string>(project.brief?.rawText || '');
   const [briefSource, setBriefSource] = useState<string>(project.brief?.sourceName || '요구서 직접 입력');
+  const [briefLoading, setBriefLoading] = useState(false);
+  const [briefError, setBriefError] = useState<string>('');
+  const [showMissingFields, setShowMissingFields] = useState(false);
   const [jibunInput, setJibunInput] = useState<string>(project.location || '');
   const [jibunLoading, setJibunLoading] = useState(false);
   const [jibunMsg, setJibunMsg] = useState<string>('');
@@ -76,6 +83,25 @@ export const StudioInputStep: React.FC<Props> = ({
   const [showVworldKey, setShowVworldKey] = useState(false);
   const [showConceptGallery, setShowConceptGallery] = useState(false);
   const [showRagPanel, setShowRagPanel] = useState((project.ragDocs?.length || 0) > 0);
+
+  // Keep Card 2 address input synced whenever brief auto-extracts or updates project.location
+  useEffect(() => {
+    if (project.location && project.location !== jibunInput) {
+      setJibunInput(project.location);
+    }
+  }, [project.location]);
+
+  // Quick lookup for which required fields were auto-filled from the brief
+  const autoFilledKeys = useMemo(() => {
+    const set = new Set<BriefFieldKey>();
+    for (const f of project.brief?.extractedFields || []) {
+      if (f.found) set.add(f.key);
+    }
+    return set;
+  }, [project.brief?.extractedFields]);
+
+  const briefDirty =
+    briefDraft.trim().length > 0 && briefDraft.trim() !== (project.brief?.rawText || '').trim();
 
   const envSplit = useMemo(
     () =>
@@ -87,10 +113,14 @@ export const StudioInputStep: React.FC<Props> = ({
     [currentModel.majorCode, project.brief?.rawText, briefDraft, project.extraEnvIds]
   );
 
-  // Apply parsed brief with Priority 1 (brief rooms) -> Priority 2 (각론 + 계획지 자동 보정)
+  // Apply parsed brief into EVERY matching required field across Step 1, Step 2, and Step 3
   const applyBriefText = (rawText: string, sourceName: string) => {
     const cleaned = maskPII(rawText.trim());
-    if (!cleaned) return;
+    if (!cleaned) {
+      setBriefError('분석할 요구서 텍스트가 비어 있습니다. 파일을 첨부하거나 요구사항을 붙여넣어 주세요.');
+      return;
+    }
+    setBriefError('');
     const analysis = parseBriefText(
       cleaned,
       sourceName,
@@ -98,60 +128,31 @@ export const StudioInputStep: React.FC<Props> = ({
       project.site,
       project.selectedModelCode
     );
-    const nextModel =
-      programsData.models.find((m) => m.code === analysis.inferredModelCode) || currentModel;
-    const park = findParkingForMajor(nextModel.majorCode);
 
-    // Extract project title if stated
-    const titleMatch = cleaned.match(/(?:사업명|프로젝트명|과업명)\s*[:：]\s*([^\n]+)/);
-    const nextName = titleMatch ? titleMatch[1].trim().slice(0, 48) : project.projectName;
-
+    let appliedModelTitle = currentModel.title;
+    let appliedModelCode = currentModel.code;
     onUpdateProject((prev) => {
-      const nextSite = {
-        ...prev.site,
-        siteArea: analysis.targetSiteArea || prev.site.siteArea,
-        floorsAbove: analysis.targetFloors || prev.site.floorsAbove,
-        bcrLimit:
-          analysis.maxBcrOverride && analysis.maxBcrOverride < prev.site.bcrLimit
-            ? analysis.maxBcrOverride
-            : prev.site.bcrLimit,
-        parkingStandardId: park.id,
-        parkingPerSqm: park.sqmPerSpace,
-      };
-      const synth = synthesizeAdaptiveProgram(
+      const { nextProject, nextModel } = applyBriefAnalysisToProject(
+        prev,
         analysis,
-        nextModel,
-        nextSite,
-        nextModel.grossingFactor
+        programsData.models,
+        currentMassing
       );
-      const nextRagDocs: RagDocument[] = [
-        ...(prev.ragDocs || []).filter((d) => d.kind !== 'brief'),
-        {
-          id: 'brief_main',
-          name: sourceName,
-          kind: 'brief',
-          text: cleaned,
-          addedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ];
-      return {
-        ...prev,
-        projectName: nextName,
-        selectedModelCode: nextModel.code,
-        site: nextSite,
-        brief: analysis,
-        rooms: synth.rooms,
-        programSourceNote: synth.summaryNote,
-        grossingFactor: nextModel.grossingFactor,
-        zoning: { ...nextModel.zoning },
-        ragDocs: nextRagDocs,
-      };
+      appliedModelTitle = nextModel.title;
+      appliedModelCode = nextModel.code;
+      return nextProject;
     });
 
+    if (analysis.extractedLocation) {
+      setJibunInput(analysis.extractedLocation);
+    }
+
+    const foundCount = analysis.extractedCount ?? (analysis.extractedFields || []).filter((f) => f.found).length;
+    const totalCount = analysis.totalFieldCount ?? (analysis.extractedFields || []).length;
     setBriefMsg(
       analysis.requestedRooms.length > 0
-        ? `분석 완료: '${nextModel.code} ${nextModel.title}' 매칭 · 요구서 명시 ${analysis.requestedRooms.length}개 실 우선 적용됨`
-        : `분석 완료: '${nextModel.code} ${nextModel.title}' 매칭 · 요구서 실 목록 없음 → 건축계획 각론을 계획지 규모에 맞춰 자동 보정됨`
+        ? `필수항목 ${foundCount}/${totalCount}개 자동 추출·입력 완료 — '${appliedModelCode} ${appliedModelTitle}' · 요구서 명시 ${analysis.requestedRooms.length}개 실 우선 반영됨`
+        : `필수항목 ${foundCount}/${totalCount}개 자동 추출·입력 완료 — '${appliedModelCode} ${appliedModelTitle}' · 실 목록 없음 → 계획지 규모로 각론 자동 보정됨`
     );
   };
 
@@ -166,17 +167,25 @@ export const StudioInputStep: React.FC<Props> = ({
   const handleBriefFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setBriefLoading(true);
+    setBriefError('');
+    setBriefMsg('');
     try {
-      const text = file.name.toLowerCase().endsWith('.pdf')
-        ? await extractTextFromPdfFile(file)
-        : await file.text();
-      setBriefDraft(text);
+      const res = await extractDocumentText(file);
+      if (!res.ok) {
+        setBriefError(res.error || '파일에서 텍스트를 추출하지 못했습니다.');
+        if (res.text) setBriefDraft(res.text);
+        return;
+      }
+      setBriefDraft(res.text);
       setBriefSource(file.name);
-      applyBriefText(text, file.name);
+      applyBriefText(res.text, file.name);
     } catch (err) {
-      setBriefMsg(`파일 읽기 오류: ${err instanceof Error ? err.message : String(err)}`);
+      setBriefError(`파일 읽기 오류: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setBriefLoading(false);
+      e.target.value = '';
     }
-    e.target.value = '';
   };
 
   const handleLookupJibun = async () => {
@@ -288,13 +297,20 @@ export const StudioInputStep: React.FC<Props> = ({
     }
   };
 
-  const handleSiteQuickChange = (field: 'siteArea' | 'floorsAbove' | 'zoningDistrictId', value: string | number) => {
+  const handleSiteQuickChange = (
+    field: 'siteArea' | 'floorsAbove' | 'zoningDistrictId' | 'bcrLimit' | 'farLimit',
+    value: string | number
+  ) => {
     onUpdateProject((prev) => {
       const nextSite = { ...prev.site };
       if (field === 'siteArea') {
         nextSite.siteArea = Math.max(50, Number(value) || 500);
       } else if (field === 'floorsAbove') {
         nextSite.floorsAbove = Math.max(1, Math.min(50, Number(value) || 3));
+      } else if (field === 'bcrLimit') {
+        nextSite.bcrLimit = Math.max(5, Math.min(95, Number(value) || 60));
+      } else if (field === 'farLimit') {
+        nextSite.farLimit = Math.max(20, Math.min(1500, Number(value) || 200));
       } else if (field === 'zoningDistrictId') {
         const d = zoningDistricts.find((x) => x.id === value);
         if (d) {
@@ -351,10 +367,9 @@ export const StudioInputStep: React.FC<Props> = ({
     if (!files.length) return;
     for (const file of files) {
       try {
-        const raw = file.name.toLowerCase().endsWith('.pdf')
-          ? await extractTextFromPdfFile(file)
-          : await file.text();
-        const safeText = maskPII(raw);
+        const res = await extractDocumentText(file);
+        if (!res.ok || !res.text.trim()) continue;
+        const safeText = maskPII(res.text);
         const doc: RagDocument = {
           id: `rag_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
           name: file.name,
@@ -376,6 +391,10 @@ export const StudioInputStep: React.FC<Props> = ({
   const selectedDistrict =
     zoningDistricts.find((d) => d.id === project.site.zoningDistrictId) || zoningDistricts[3];
 
+  const extractedFields = project.brief?.extractedFields || [];
+  const foundFields = extractedFields.filter((f) => f.found);
+  const missingFields = extractedFields.filter((f) => !f.found);
+
   return (
     <div className="space-y-5">
       {/* Editorial page title */}
@@ -386,7 +405,7 @@ export const StudioInputStep: React.FC<Props> = ({
             핵심 입력
           </h2>
           <p className="text-[13px] text-slate-500 mt-1.5 max-w-xl leading-relaxed">
-            요구서 · 지번 · 개념 스케치 · 주변환경만 입력하세요. 용도와 요구서에 필요한 항목만 골라 다음 단계로 이어집니다.
+            요구서·지침서를 첨부하거나 붙여넣으면 사업명·대지·용도·층수·컨셉·주변환경·스페이스 프로그램 등 필수 항목을 자동 추출해 아래 입력란에 바로 반영합니다.
           </p>
         </div>
         <button
@@ -398,18 +417,16 @@ export const StudioInputStep: React.FC<Props> = ({
       </div>
 
       {/* CARD 1: 요구서 / 설계공모지침서 */}
-      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
+      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="step-index">
-              1
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="step-index">1</span>
             <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
               <FileText className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
-              요구서 · 설계공모지침서 인풋
+              요구서 · 설계공모지침서 자동 추출
             </h3>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ">
-              스페이스 프로그램 최우선 적용
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+              필수항목 자동 입력 · 스페이스 최우선
             </span>
           </div>
 
@@ -419,7 +436,7 @@ export const StudioInputStep: React.FC<Props> = ({
               onChange={(e) => {
                 if (e.target.value) handleLoadTemplate(e.target.value);
               }}
-              className="text-xs px-3 py-1.5 rounded-full border border-black/[0.1] bg-white font-medium text-slate-700"
+              className="text-xs px-3 py-1.5 rounded-full border border-black/[0.1] bg-white font-medium text-slate-700 max-w-full"
             >
               <option value="" disabled>
                 공모지침서 · 요구서 샘플 불러오기 (8종)
@@ -430,19 +447,64 @@ export const StudioInputStep: React.FC<Props> = ({
                 </option>
               ))}
             </select>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/[0.1] bg-white text-slate-700 text-xs font-semibold hover:border-slate-400 cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              지침서 PDF / TXT 첨부
-              <input type="file" accept=".pdf,.txt,.md" onChange={handleBriefFile} className="hidden" />
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-900/15 bg-white text-slate-800 text-xs font-semibold hover:border-slate-900 cursor-pointer">
+              {briefLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {briefLoading ? '문서 읽는 중…' : '지침서 첨부 (PDF·DOCX·HWPX·XLSX·TXT)'}
+              <input
+                type="file"
+                accept="*/*"
+                onChange={handleBriefFile}
+                className="hidden"
+              />
             </label>
+          </div>
+        </div>
+
+        {/* Mobile & Desktop visible Project Title + Client strip (synced with extracted brief) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.07]">
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span className="inline-flex items-center gap-1">
+                <Building2 className="w-3 h-3 text-slate-400" /> 사업명 · 프로젝트명
+              </span>
+              {autoFilledKeys.has('projectName') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                  요구서 반영
+                </span>
+              )}
+            </label>
+            <input
+              type="text"
+              value={project.projectName}
+              onChange={(e) => onUpdateProject((p) => ({ ...p, projectName: e.target.value }))}
+              placeholder="사업명 또는 프로젝트명"
+              className="w-full bg-white px-2.5 py-1.5 rounded-lg border border-black/[0.1] font-semibold text-slate-900 focus:outline-none focus:border-slate-400"
+            />
+          </div>
+          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.07]">
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span>발주처 · 건축주</span>
+              {autoFilledKeys.has('clientName') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                  요구서 반영
+                </span>
+              )}
+            </label>
+            <input
+              type="text"
+              value={project.clientName}
+              onChange={(e) => onUpdateProject((p) => ({ ...p, clientName: e.target.value }))}
+              placeholder="예: ○○구청 / 민간 건축주"
+              className="w-full bg-white px-2.5 py-1.5 rounded-lg border border-black/[0.1] text-slate-800 focus:outline-none focus:border-slate-400"
+            />
           </div>
         </div>
 
         <textarea
           value={briefDraft}
           onChange={(e) => setBriefDraft(e.target.value)}
-          rows={4}
-          placeholder="클라이언트 요구서 또는 설계공모지침서 핵심 내용을 붙여넣거나 위에서 PDF/샘플을 선택하세요.&#10;예) 용도: 공공도서관 / 대지면적: 1,600㎡ / 연면적: 2,800㎡ / - 종합자료실 750㎡ / - 어린이자료실 360㎡ ... (실 목록을 비워두면 계획지 규모에 맞게 건축계획 각론이 자동 보정됩니다)"
+          rows={5}
+          placeholder="요구서·설계공모지침서 텍스트를 붙여넣거나 위 버튼으로 PDF·DOCX·HWPX·엑셀 파일을 첨부하세요.&#10;예) 사업명: 서초 구립도서관 신축 / 위치: 서울 서초구 방배동 812-5 / 용도지역: 제2종일반주거지역 / 대지면적: 1,600㎡ / 연면적: 2,800㎡ / 지상 3층 지하 1층 / 주차 25대 / - 종합자료실 750㎡ / - 어린이자료실 360㎡"
           className="w-full rounded-xl border border-black/[0.08] bg-white p-3 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
         />
 
@@ -450,10 +512,15 @@ export const StudioInputStep: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               onClick={() => applyBriefText(briefDraft, briefSource)}
-              disabled={!briefDraft.trim()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] font-medium hover:bg-slate-800 disabled:opacity-40"
+              disabled={!briefDraft.trim() || briefLoading}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-medium disabled:opacity-40 transition ${
+                briefDirty
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm'
+                  : 'bg-slate-900 text-[#f6f4f0] hover:bg-slate-800'
+              }`}
             >
-              <Wand2 className="w-3.5 h-3.5" /> 요구서 분석 · 맞춤형 자동 적용
+              <Wand2 className="w-3.5 h-3.5" />
+              {briefDirty ? '변경된 요구서에서 필수항목 자동 추출 · 입력' : '요구서 필수항목 자동 추출 · 입력'}
             </button>
             <span className="text-[11px] text-slate-500">
               현재 매칭 유형: <strong className="text-blue-700">{currentModel.code} {currentModel.title}</strong>
@@ -463,7 +530,7 @@ export const StudioInputStep: React.FC<Props> = ({
           {project.brief && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {project.brief.certifications.slice(0, 3).map((c) => (
-                <span key={c} className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold ">
+                <span key={c} className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
                   {c}
                 </span>
               ))}
@@ -471,10 +538,123 @@ export const StudioInputStep: React.FC<Props> = ({
           )}
         </div>
 
+        {briefError && (
+          <div className="text-xs text-rose-900 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{briefError}</span>
+          </div>
+        )}
+
         {briefMsg && (
-          <div className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex items-center gap-1.5">
+          <div className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{briefMsg}</span>
+            <span className="font-medium">{briefMsg}</span>
+          </div>
+        )}
+
+        {/* TRANSPARENT EXTRACTION & AUTO-FILL REPORT MATRIX */}
+        {project.brief && extractedFields.length > 0 && (
+          <div className="rounded-2xl border border-emerald-200/80 bg-[#f6f9f6] p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+                <span>요구서 필수항목 자동 추출 · 반영 현황</span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[10.5px] font-mono">
+                  {foundFields.length} / {extractedFields.length} 자동 입력됨
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                <span>출처: {project.brief.sourceName}</span>
+                {missingFields.length > 0 && (
+                  <button
+                    onClick={() => setShowMissingFields((v) => !v)}
+                    className="px-2 py-0.5 rounded-full border border-black/[0.1] bg-white text-slate-600 hover:text-slate-900 font-medium"
+                  >
+                    {showMissingFields ? '미기재 항목 접기' : `문서 미기재 ${missingFields.length}건 보기`}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {foundFields.length === 0 ? (
+              <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                문서에서 프로그램 필수 항목(면적·층수·용도지역·실 목록 등)을 찾지 못했습니다. 문서 텍스트가 정상적으로 읽혔는지 위 입력창을 확인해 주세요.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+                {foundFields.map((f) => (
+                  <div
+                    key={f.key}
+                    className="rounded-xl bg-white border border-emerald-200/70 px-3 py-2 flex flex-col justify-between gap-1"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-slate-500">{f.label}</span>
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
+                        → {f.targetSection}
+                      </span>
+                    </div>
+                    <div className="text-[12.5px] font-semibold text-slate-900 leading-snug break-words">
+                      {f.displayValue}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Extracted Space Program quick preview */}
+            {project.brief.requestedRooms.length > 0 && (
+              <div className="rounded-xl bg-white border border-black/[0.07] p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                  <span className="font-semibold text-slate-800">
+                    요구서에서 자동 추출된 실 목록 ({project.brief.requestedRooms.length}개 실 · 2단계 스페이스 프로그램에 즉시 반영됨)
+                  </span>
+                  <button
+                    onClick={onNextStep}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
+                  >
+                    2단계 스페이스표에서 수정 <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {project.brief.requestedRooms.slice(0, 12).map((r, idx) => (
+                    <span
+                      key={`${r.name}_${idx}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-black/[0.07] text-[11px] text-slate-800"
+                    >
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="font-mono text-slate-500">
+                        {r.qty > 1 ? `${r.qty}실×` : ''}
+                        {Math.round(r.area).toLocaleString()}㎡
+                      </span>
+                    </span>
+                  ))}
+                  {project.brief.requestedRooms.length > 12 && (
+                    <span className="px-2 py-1 text-[11px] text-slate-500">
+                      외 {project.brief.requestedRooms.length - 12}개 실
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Missing fields (transparently tell user what wasn't in the brief) */}
+            {showMissingFields && missingFields.length > 0 && (
+              <div className="rounded-xl bg-white/80 border border-dashed border-black/[0.12] p-3 text-[11.5px] space-y-1.5">
+                <div className="font-semibold text-slate-600">
+                  문서에 명시되지 않아 기본값/기존값을 유지한 항목 (아래 카드에서 직접 입력 가능)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {missingFields.map((f) => (
+                    <span
+                      key={f.key}
+                      className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px]"
+                    >
+                      {f.label}: {f.displayValue}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -491,18 +671,21 @@ export const StudioInputStep: React.FC<Props> = ({
       </section>
 
       {/* CARD 2: 지번 입력 -> 지적도 · 토지계획 자동 연동 */}
-      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
+      <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="step-index">
-              2
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="step-index">2</span>
             <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
               지번 입력 · 지적도 · 토지계획 자동 연동
             </h3>
+            {autoFilledKeys.has('location') && (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-semibold">
+                위치 요구서 반영됨
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowVworldKey((v) => !v)}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100"
@@ -524,12 +707,15 @@ export const StudioInputStep: React.FC<Props> = ({
           <input
             type="text"
             value={jibunInput}
-            onChange={(e) => setJibunInput(e.target.value)}
+            onChange={(e) => {
+              setJibunInput(e.target.value);
+              onUpdateProject((p) => ({ ...p, location: e.target.value }));
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleLookupJibun();
             }}
             placeholder="지번 또는 도로명 주소 입력 (예: 서울특별시 마포구 연남동 223-14)"
-            className="flex-1 min-w-[260px] px-3.5 py-2 rounded-xl border border-black/[0.12] text-xs font-semibold focus:outline-none focus:border-slate-400"
+            className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-black/[0.12] bg-white text-xs font-semibold focus:outline-none focus:border-slate-400"
           />
           <button
             onClick={handleLookupJibun}
@@ -549,7 +735,7 @@ export const StudioInputStep: React.FC<Props> = ({
               value={project.vworldKey || ''}
               onChange={(e) => onUpdateProject((p) => ({ ...p, vworldKey: e.target.value }))}
               placeholder="미입력 시 무료 OpenStreetMap 자동조회 (입력 시 지적필지 폴리곤+용도지역 직연동)"
-              className="flex-1 min-w-[240px] px-2.5 py-1 rounded-lg border border-black/[0.12] bg-white font-mono text-[11px]"
+              className="flex-1 min-w-[220px] px-2.5 py-1 rounded-lg border border-black/[0.12] bg-white font-mono text-[11px]"
             />
           </div>
         )}
@@ -562,8 +748,13 @@ export const StudioInputStep: React.FC<Props> = ({
 
         {/* Essential 4-field Site Envelope Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-1 text-xs">
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">대지면적 (㎡)</label>
+          <div className={`rounded-xl p-2.5 border ${autoFilledKeys.has('siteArea') ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-black/[0.08]'}`}>
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span>대지면적 (㎡)</span>
+              {autoFilledKeys.has('siteArea') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px]">반영</span>
+              )}
+            </label>
             <input
               type="number"
               min={50}
@@ -572,8 +763,13 @@ export const StudioInputStep: React.FC<Props> = ({
               className="w-full bg-white px-2 py-1 rounded-lg border border-black/[0.12] font-mono font-semibold text-slate-900"
             />
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">용도지역</label>
+          <div className={`rounded-xl p-2.5 border ${autoFilledKeys.has('zoningDistrict') ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-black/[0.08]'}`}>
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span>용도지역</span>
+              {autoFilledKeys.has('zoningDistrict') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px]">반영</span>
+              )}
+            </label>
             <select
               value={selectedDistrict.id}
               onChange={(e) => handleSiteQuickChange('zoningDistrictId', e.target.value)}
@@ -586,17 +782,45 @@ export const StudioInputStep: React.FC<Props> = ({
               ))}
             </select>
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">건폐율 / 용적률 (%)</label>
-            <div className="font-mono font-semibold text-slate-900 py-1">
-              {project.site.bcrLimit}% / {project.site.farLimit}%
-              <span className="text-[10px] font-normal text-slate-500 ml-1">
-                (최대 {Math.round((project.site.siteArea * project.site.farLimit) / 100).toLocaleString()}㎡)
-              </span>
+          <div className={`rounded-xl p-2.5 border ${autoFilledKeys.has('bcrLimit') || autoFilledKeys.has('farLimit') ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-black/[0.08]'}`}>
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span>건폐 / 용적률 (%)</span>
+              {(autoFilledKeys.has('bcrLimit') || autoFilledKeys.has('farLimit')) && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px]">반영</span>
+              )}
+            </label>
+            <div className="flex items-center gap-1">
+              <input
+                type="number"
+                min={5}
+                max={95}
+                value={project.site.bcrLimit}
+                onChange={(e) => handleSiteQuickChange('bcrLimit', e.target.value)}
+                title="건폐율 상한 (%)"
+                className="w-1/2 bg-white px-1.5 py-1 rounded-lg border border-black/[0.12] font-mono font-semibold text-slate-900"
+              />
+              <span className="text-slate-400">/</span>
+              <input
+                type="number"
+                min={20}
+                max={1500}
+                value={project.site.farLimit}
+                onChange={(e) => handleSiteQuickChange('farLimit', e.target.value)}
+                title="용적률 상한 (%)"
+                className="w-1/2 bg-white px-1.5 py-1 rounded-lg border border-black/[0.12] font-mono font-semibold text-slate-900"
+              />
+            </div>
+            <div className="text-[10px] text-slate-500 font-mono mt-1">
+              최대 {Math.round((project.site.siteArea * project.site.farLimit) / 100).toLocaleString()}㎡
             </div>
           </div>
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-black/[0.08]">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">계획 지상 층수</label>
+          <div className={`rounded-xl p-2.5 border ${autoFilledKeys.has('floors') ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-black/[0.08]'}`}>
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+              <span>계획 지상 층수</span>
+              {autoFilledKeys.has('floors') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px]">반영</span>
+              )}
+            </label>
             <input
               type="number"
               min={1}
@@ -647,12 +871,10 @@ export const StudioInputStep: React.FC<Props> = ({
       {/* CARD 3 & CARD 4: Two-column clean layout for Concept Sketch & Adaptive Environment */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* CARD 3: 개념 스케치 인풋 */}
-        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-4 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="step-index">
-                3
-              </span>
+              <span className="step-index">3</span>
               <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
                 <ImageIcon className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
                 개념 스케치 · 컨셉 인풋
@@ -680,18 +902,32 @@ export const StudioInputStep: React.FC<Props> = ({
             </div>
           </div>
 
-          <input
-            type="text"
-            value={project.concept.conceptStatement}
-            onChange={(e) =>
-              onUpdateProject((p) => ({
-                ...p,
-                concept: { ...p.concept, conceptStatement: e.target.value },
-              }))
-            }
-            placeholder="핵심 컨셉 한 줄 (예: 남측 공원으로 열린 계단식 중정 도서관)"
-            className="w-full px-3 py-2 rounded-xl border border-black/[0.08] bg-white text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
-          />
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <span>핵심 컨셉 한 줄</span>
+              {autoFilledKeys.has('concept') && (
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                  요구서 반영
+                </span>
+              )}
+            </div>
+            <input
+              type="text"
+              value={project.concept.conceptStatement}
+              onChange={(e) =>
+                onUpdateProject((p) => ({
+                  ...p,
+                  concept: { ...p.concept, conceptStatement: e.target.value },
+                }))
+              }
+              placeholder="핵심 컨셉 한 줄 (예: 남측 공원으로 열린 계단식 중정 도서관)"
+              className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400 ${
+                autoFilledKeys.has('concept')
+                  ? 'border-emerald-200 bg-emerald-50/30'
+                  : 'border-black/[0.08] bg-white'
+              }`}
+            />
+          </div>
 
           {currentMassing.sketchImageDataUrl ? (
             <div className="space-y-2">
@@ -754,40 +990,50 @@ export const StudioInputStep: React.FC<Props> = ({
         </section>
 
         {/* CARD 4: 맞춤형 주변환경 인풋 (Progressive Disclosure) */}
-        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-6 shadow-xs space-y-4">
+        <section className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-4 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="step-index">
-                4
-              </span>
+              <span className="step-index">4</span>
               <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900 flex items-center gap-2">
                 <Trees className="w-4 h-4 text-slate-400" strokeWidth={1.8} />
                 맞춤형 주변환경 인풋
               </h3>
             </div>
-            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full ">
+            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">
               {currentModel.code} 맞춤 {envSplit.visible.length}개만 표시
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {envSplit.visible.map((env) => (
-              <div key={env.id}>
-                <label className="block text-[11.5px] font-medium text-slate-600 mb-1.5">{env.label}</label>
-                <input
-                  type="text"
-                  value={project.envInputs?.[env.id] || ''}
-                  onChange={(e) =>
-                    onUpdateProject((p) => ({
-                      ...p,
-                      envInputs: { ...(p.envInputs || {}), [env.id]: e.target.value },
-                    }))
-                  }
-                  placeholder={env.placeholder}
-                  className="w-full px-3 py-1.5 rounded-lg border border-black/[0.08] bg-white text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400"
-                />
-              </div>
-            ))}
+            {envSplit.visible.map((env) => {
+              const fromBrief = Boolean(project.brief?.extractedEnvInputs?.[env.id]);
+              return (
+                <div key={env.id}>
+                  <label className="flex items-center justify-between text-[11.5px] font-medium text-slate-600 mb-1.5">
+                    <span>{env.label}</span>
+                    {fromBrief && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] font-semibold">
+                        요구서 자동입력
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    value={project.envInputs?.[env.id] || ''}
+                    onChange={(e) =>
+                      onUpdateProject((p) => ({
+                        ...p,
+                        envInputs: { ...(p.envInputs || {}), [env.id]: e.target.value },
+                      }))
+                    }
+                    placeholder={env.placeholder}
+                    className={`w-full px-3 py-1.5 rounded-lg border text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-slate-400 ${
+                      fromBrief ? 'border-emerald-200 bg-emerald-50/30' : 'border-black/[0.08] bg-white'
+                    }`}
+                  />
+                </div>
+              );
+            })}
           </div>
 
           {envSplit.hidden.length > 0 && (
@@ -825,21 +1071,27 @@ export const StudioInputStep: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             onClick={() => setShowRagPanel((v) => !v)}
-            className="flex items-center gap-2 text-xs font-semibold text-slate-800"
+            className="flex items-center gap-2 text-xs font-semibold text-slate-800 text-left"
           >
-            {showRagPanel ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
-            <BookOpen className="w-4 h-4 text-teal-600" />
-            선택 · 지자체 조례 / 토지이용계획원 PDF 첨부 (로컬 출처 인용 RAG · 개인정보 자동 마스킹)
+            {showRagPanel ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />}
+            <BookOpen className="w-4 h-4 text-teal-600 shrink-0" />
+            <span>선택 · 지자체 조례 / 토지이용계획원 문서 첨부 (로컬 출처 인용 RAG · 개인정보 자동 마스킹)</span>
             {(project.ragDocs?.length || 0) > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700  text-[10px]">
+              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] shrink-0">
                 {project.ragDocs?.length}건 등록됨
               </span>
             )}
           </button>
 
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100 cursor-pointer">
-            <Upload className="w-3.5 h-3.5" /> 조례·계획 PDF 추가
-            <input type="file" multiple accept=".pdf,.txt,.md" onChange={handleRagUpload} className="hidden" />
+            <Upload className="w-3.5 h-3.5" /> 조례·계획 문서 추가
+            <input
+              type="file"
+              multiple
+              accept="*/*"
+              onChange={handleRagUpload}
+              className="hidden"
+            />
           </label>
         </div>
 
@@ -847,7 +1099,7 @@ export const StudioInputStep: React.FC<Props> = ({
           <div className="mt-3 pt-3 border-t border-black/[0.05] space-y-2">
             {(project.ragDocs || []).length === 0 ? (
               <div className="text-xs text-slate-500">
-                등록된 문서가 없습니다. 지자체 건축조례·주차장조례·지구단위계획 PDF를 올리면 2·3단계 AI 대화에서 조항 원문을 인용해 검토합니다.
+                등록된 문서가 없습니다. 지자체 건축조례·주차장조례·지구단위계획 문서를 올리면 2·3단계 AI 대화에서 조항 원문을 인용해 검토합니다.
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -860,6 +1112,19 @@ export const StudioInputStep: React.FC<Props> = ({
                     <span className="text-[10px] text-slate-400">
                       ({Math.round(doc.text.length / 100) / 10}천자)
                     </span>
+                    {doc.kind !== 'brief' && (
+                      <button
+                        onClick={() => {
+                          setBriefDraft(doc.text);
+                          setBriefSource(doc.name);
+                          applyBriefText(doc.text, doc.name);
+                        }}
+                        className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10.5px] font-semibold hover:bg-emerald-100"
+                        title="이 문서에서 필수항목을 자동 추출해 프로그램에 입력합니다"
+                      >
+                        요구서로 자동 추출
+                      </button>
+                    )}
                     <button
                       onClick={() =>
                         onUpdateProject((p) => ({

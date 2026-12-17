@@ -70,7 +70,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: !IS_SMOKE_TEST,
-    title: 'ArchPlan Studio v3.4 — 컨셉 리서치 · 내장 AI · SketchUp/CAD/Revit',
+    title: 'ArchPlan Studio v3.5 — 요구서 자동추출 · 컨셉 리서치 · 내장 AI · SketchUp/CAD/Revit',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

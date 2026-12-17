@@ -270,6 +270,32 @@ export interface BriefRoomSpec {
   zone: ZoneCode;
 }
 
+export type BriefFieldKey =
+  | 'projectName'
+  | 'clientName'
+  | 'location'
+  | 'modelCode'
+  | 'zoningDistrict'
+  | 'siteArea'
+  | 'grossArea'
+  | 'bcrLimit'
+  | 'farLimit'
+  | 'floors'
+  | 'floorHeight'
+  | 'parking'
+  | 'concept'
+  | 'envInputs'
+  | 'rooms';
+
+export interface BriefExtractedField {
+  key: BriefFieldKey;
+  label: string;
+  targetSection: string;
+  found: boolean;
+  displayValue: string;
+  evidence?: string;
+}
+
 export interface BriefAnalysis {
   sourceName: string;
   rawText: string;
@@ -278,6 +304,21 @@ export interface BriefAnalysis {
   targetSiteArea: number | null;
   targetFloors: number | null;
   maxBcrOverride: number | null;
+  maxFarOverride?: number | null;
+  targetBasementFloors?: number | null;
+  targetFloorHeight?: number | null;
+  maxHeightMeters?: number | null;
+  targetParkingCount?: number | null;
+  extractedTitle?: string | null;
+  extractedClient?: string | null;
+  extractedLocation?: string | null;
+  extractedZoningDistrictId?: string | null;
+  extractedZoningName?: string | null;
+  extractedConceptStatement?: string | null;
+  extractedEnvInputs?: Record<string, string>;
+  extractedFields?: BriefExtractedField[];
+  extractedCount?: number;
+  totalFieldCount?: number;
   certifications: string[];
   keyGuidelines: string[];
   penalties: string[];

@@ -147,6 +147,43 @@ export const AdaptivePlanStep: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Brief Auto-Extraction Continuity Banner */}
+      {project.brief && (
+        <div className="bg-[#fdfcfa] rounded-2xl border border-emerald-200/80 px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-800">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              요구서 반영 중: {project.brief.sourceName}
+            </span>
+            <span className="text-slate-600">
+              유형 <strong className="text-slate-900">{currentModel.code} {currentModel.title}</strong>
+            </span>
+            <span className="text-slate-600 font-mono">
+              대지 <strong className="text-slate-900">{Math.round(project.site.siteArea).toLocaleString()}㎡</strong>
+            </span>
+            {project.brief.targetGrossArea && (
+              <span className="text-slate-600 font-mono">
+                목표 연면적 <strong className="text-slate-900">{Math.round(project.brief.targetGrossArea).toLocaleString()}㎡</strong>
+              </span>
+            )}
+            <span className="text-slate-600 font-mono">
+              {project.site.floorsAbove}F
+              {project.brief.targetBasementFloors ? ` / B${project.brief.targetBasementFloors}` : ''}
+              {' · '}건폐 {project.site.bcrLimit}% / 용적 {project.site.farLimit}%
+            </span>
+          </div>
+          {project.brief.certifications.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {project.brief.certifications.slice(0, 3).map((c) => (
+                <span key={c} className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10.5px] font-medium">
+                  {c}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Compact Local RAG Citation Query Bar (NotebookLM style) */}
       {(project.ragDocs?.length || 0) > 0 && (
         <div className="bg-[#fdfcfa] rounded-2xl border border-black/[0.07] p-5 shadow-xs space-y-3">

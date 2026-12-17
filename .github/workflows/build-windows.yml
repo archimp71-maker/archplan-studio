@@ -151,10 +151,10 @@ jobs:
           name: "ArchPlan Studio ${{ github.ref_name }} (Windows + Android)"
           body: |
             ### ArchPlan Studio ${{ github.ref_name }}
-            - **컨셉 유사 웹 검색 · 다운로드**: Openverse · 시카고미술관(AIC) · 클리블랜드미술관(CC0) 무료·무키 실시간 검색, 한글 컨셉 자동 변환, 색상·재료·조형 오프라인 분석, `Ctrl+V` 붙여넣기 지원
-            - **프로젝트 누적 자료실 & 적합 이미지 선택 창**: 프로젝트마다 찾은 이미지가 IndexedDB에 자동 축적되고, 현재 컨셉 적합도순(`적합 Top 3 자동 선택`)으로 골라 무드보드·컨셉 외피·3D 벡터로 바로 반영
-            - **실측 3D 매스스터디 모형 이미지 스튜디오**: 벡터화된 스케치·대지 치수 기반 백색 폼보드 / 발사 원목 / 콘크리트·아크릴 / 조닝 4종 물리 모형 스튜디오 PNG 생성 & 무드보드 저장 (오프라인 내장)
-            - **Android 앱 (APK)**: Capacitor 기반 Android 설치 파일 (`ArchPlan-Studio-3.4.0-Android.apk`), 모바일 반응형 4단계 바, `Downloads/ArchPlan` 네이티브 저장 지원
+            - **요구서 · 설계공모지침서 필수항목 자동 추출 · 입력 (v3.5 신기능)**: PDF(줄·표 구조 복원) · DOCX · HWPX · XLSX · TXT 첨부 또는 붙여넣기 시 **사업명 · 발주처 · 대지위치(지번) · 건축용도 · 대지면적(평→㎡ 자동환산) · 용도지역 · 건폐율/용적률 · 지상/지하 층수 · 목표연면적 · 주차대수 · 층고 · 핵심 컨셉 · 주변환경 · 실별 스페이스 프로그램**을 자동 추출해 프로그램 각 입력란에 즉시 채우고 반영 현황표를 표시
+            - **컨셉 유사 웹 검색 · 다운로드 & 누적 자료실**: Openverse · 시카고미술관(AIC) · 클리블랜드미술관(CC0) 무료·무키 실시간 검색, 크로스-프로젝트 IndexedDB 아카이브 적합도순 선택 창
+            - **실측 3D 매스스터디 모형 이미지 스튜디오**: 백색 폼보드 / 발사 원목 / 콘크리트·아크릴 / 조닝 4종 물리 모형 스튜디오 PNG 생성 & 무드보드 저장 (오프라인 내장)
+            - **Android 앱 (APK)**: Capacitor 기반 Android 설치 파일 (`ArchPlan-Studio-3.5.0-Android.apk`), 기존 v3.4 위 덮어쓰기 업그레이드 지원, 모바일 파일 첨부(`*/*`) 호환성 강화, `Downloads/ArchPlan` 네이티브 저장
             - **Windows 포터블 (EXE / ZIP)**: SketchUp · AutoCAD/ZWCAD/BricsCAD · Revit (2022–2026) 3D 연동 플러그인 및 내장 AI 사례분석 엔진 포함
           files: |
             release-assets/*.exe

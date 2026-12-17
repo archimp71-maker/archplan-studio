@@ -6,19 +6,98 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).toString();
 
-export async function extractTextFromPdfFile(file: File): Promise<string> {
+export interface PdfExtractResult {
+  text: string;
+  pageCount: number;
+  charCount: number;
+  isLikelyScanned: boolean;
+}
+
+export async function extractPdfDetailed(file: File): Promise<PdfExtractResult> {
   const buf = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
   const pages: string[] = [];
+
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    const strings = content.items
-      .map((item) => ('str' in item ? item.str : ''))
-      .filter(Boolean);
-    pages.push(strings.join(' '));
+
+    interface PositionedText {
+      str: string;
+      x: number;
+      y: number;
+      w: number;
+      hasEOL: boolean;
+    }
+
+    const items: PositionedText[] = [];
+    for (const raw of content.items) {
+      if (!('str' in raw)) continue;
+      const str = raw.str;
+      if (!str && !raw.hasEOL) continue;
+      const tr = Array.isArray(raw.transform) ? raw.transform : [1, 0, 0, 1, 0, 0];
+      items.push({
+        str,
+        x: Number(tr[4]) || 0,
+        y: Number(tr[5]) || 0,
+        w: Number(raw.width) || 0,
+        hasEOL: Boolean(raw.hasEOL),
+      });
+    }
+
+    // Group items into visual rows by Y coordinate (PDF Y increases upward)
+    const rows: { y: number; cells: PositionedText[] }[] = [];
+    for (const it of items) {
+      let target = rows.find((r) => Math.abs(r.y - it.y) <= 3.5);
+      if (!target) {
+        target = { y: it.y, cells: [] };
+        rows.push(target);
+      }
+      target.cells.push(it);
+    }
+    rows.sort((a, b) => b.y - a.y);
+
+    const lines: string[] = [];
+    for (const row of rows) {
+      row.cells.sort((a, b) => a.x - b.x);
+      let line = '';
+      let prevEnd = -1;
+      for (const c of row.cells) {
+        const piece = c.str;
+        if (!piece) continue;
+        if (prevEnd >= 0) {
+          const gap = c.x - prevEnd;
+          if (gap > 14) {
+            line += '\t';
+          } else if (gap > 2.2 && !line.endsWith(' ') && !piece.startsWith(' ')) {
+            line += ' ';
+          }
+        }
+        line += piece;
+        prevEnd = c.x + (c.w > 0 ? c.w : piece.length * 4);
+      }
+      const trimmed = line.replace(/[ \u00A0]+/g, ' ').replace(/\s*\t\s*/g, '\t').trim();
+      if (trimmed) lines.push(trimmed);
+    }
+
+    if (lines.length > 0) {
+      pages.push(lines.join('\n'));
+    }
   }
-  return pages.join('\n');
+
+  const text = pages.join('\n');
+  const nonSpaceChars = text.replace(/\s+/g, '').length;
+  return {
+    text,
+    pageCount: pdf.numPages,
+    charCount: nonSpaceChars,
+    isLikelyScanned: pdf.numPages > 0 && nonSpaceChars < 25,
+  };
+}
+
+export async function extractTextFromPdfFile(file: File): Promise<string> {
+  const res = await extractPdfDetailed(file);
+  return res.text;
 }
 
 export async function renderPdfFirstPageToDataUrl(file: File): Promise<string> {

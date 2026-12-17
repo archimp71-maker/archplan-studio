@@ -489,7 +489,7 @@ export function buildBridgeScene(project: ProjectState, currentModel?: ProgramMo
       buildingType: currentModel?.title || project.selectedModelCode,
       location: project.location || '',
       generatedAt: new Date().toISOString(),
-      appVersion: '3.4.0',
+      appVersion: '3.5.0',
     },
     groups: [siteGroup, massGroup, zoningGroup, programGroup, planGroup, studyGroup],
   };
