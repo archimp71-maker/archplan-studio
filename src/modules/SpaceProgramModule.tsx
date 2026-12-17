@@ -27,6 +27,8 @@ interface Props {
   site: SiteParams;
   onChangeSite: (site: SiteParams) => void;
   onResetModel: () => void;
+  briefTargetGrossArea?: number | null;
+  resetLabel?: string;
 }
 
 const ZONE_META: Record<ZoneCode, { label: string; color: string; badge: string }> = {
@@ -52,11 +54,14 @@ export const SpaceProgramModule: React.FC<Props> = ({
   site,
   onChangeSite,
   onResetModel,
+  briefTargetGrossArea,
+  resetLabel,
 }) => {
   const model: ProgramModel =
     programsData.models.find((m) => m.code === selectedModelCode) || programsData.models[0];
 
   const [targetGross, setTargetGross] = useState<string>('');
+  const [scaleNotice, setScaleNotice] = useState<string>('');
   const [selectedOccId, setSelectedOccId] = useState<string>(occupancyAreaRules[0].id);
   const [occPersonsInput, setOccPersonsInput] = useState<number>(occupancyAreaRules[0].defaultPersons);
   const [showLawTable, setShowLawTable] = useState<boolean>(false);
@@ -173,10 +178,9 @@ export const SpaceProgramModule: React.FC<Props> = ({
     });
   };
 
-  const handleScaleToTarget = () => {
-    const t = Number(targetGross);
-    if (!t || t <= 0 || totals.gross <= 0) return;
-    const ratio = t / totals.gross;
+  const scaleRoomsTo = (targetArea: number, sourceLabel?: string) => {
+    if (!targetArea || targetArea <= 0 || totals.gross <= 0) return;
+    const ratio = targetArea / totals.gross;
     const scaled = rooms.map((r) => {
       if (r.calcMode === 'per_person' && r.persons != null && r.sqmPerPerson != null) {
         const newPersons = Math.max(1, Math.round(r.persons * ratio));
@@ -193,7 +197,23 @@ export const SpaceProgramModule: React.FC<Props> = ({
     });
     onChangeRooms(scaled);
     setTargetGross('');
+    setScaleNotice(
+      `${sourceLabel || '목표 연면적'} ${Math.round(targetArea).toLocaleString()}㎡ 기준으로 전 실 면적을 ×${ratio.toFixed(2)} 비례 조정했습니다.`
+    );
   };
+
+  const handleScaleToTarget = () => {
+    const t = Number(targetGross);
+    scaleRoomsTo(t, '입력 목표 연면적');
+  };
+
+  const canApplyTargetGross = Number(targetGross) >= 10 && totals.gross > 0;
+  const showBriefTargetBtn =
+    mode === 'practice' &&
+    typeof briefTargetGrossArea === 'number' &&
+    briefTargetGrossArea >= 30 &&
+    totals.gross > 0 &&
+    Math.abs(totals.gross - briefTargetGrossArea) / briefTargetGrossArea > 0.02;
 
   const addOccupancyRoom = () => {
     const rule = occupancyAreaRules.find((x) => x.id === selectedOccId) || occupancyAreaRules[0];
@@ -253,6 +273,10 @@ export const SpaceProgramModule: React.FC<Props> = ({
   };
 
   const removeRoom = (id: string) => {
+    if (rooms.length <= 1) {
+      setScaleNotice('도면·매스 생성을 위해 최소 1개 이상의 실은 유지되어야 합니다.');
+      return;
+    }
     onChangeRooms(rooms.filter((r) => r.id !== id));
   };
 
@@ -289,18 +313,29 @@ export const SpaceProgramModule: React.FC<Props> = ({
               ))}
             </select>
             <button
-              onClick={onResetModel}
+              onClick={() => {
+                onResetModel();
+                setScaleNotice(`${resetLabel || '표준 모델'} 기준으로 스페이스 프로그램을 복원했습니다.`);
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
-              title="표준 모델 초기값으로 복원"
+              title="현재 지침/표준 모델 기준으로 실 목록 복원"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              표준 복원
+              {resetLabel || '표준 복원'}
             </button>
           </div>
         </div>
         <div className="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
           <strong className="text-slate-700">적용 소분류:</strong> {model.applicableSubs}
         </div>
+        {scaleNotice && (
+          <div className="text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg flex items-center justify-between gap-2">
+            <span>{scaleNotice}</span>
+            <button onClick={() => setScaleNotice('')} className="text-emerald-700 hover:underline text-[11px]">
+              닫기
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Building Regulations & Feasibility Panel (Visible in both Study & Practice, editable in Practice) */}
@@ -310,20 +345,35 @@ export const SpaceProgramModule: React.FC<Props> = ({
             <Scale className="w-4 h-4 text-blue-600" />
             건축 법규 규정 연동 (국토계획법 건폐율·용적률 · 주차장법 부설주차장)
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {showBriefTargetBtn && briefTargetGrossArea && (
+              <button
+                onClick={() => scaleRoomsTo(briefTargetGrossArea, '요구서 목표 연면적')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                title="요구서에서 추출된 목표 연면적에 맞춰 모든 실 면적을 비례 조정"
+              >
+                <Scaling className="w-3.5 h-3.5" />
+                요구서 목표({Math.round(briefTargetGrossArea).toLocaleString()}㎡) 맞추기
+              </button>
+            )}
             {mode === 'practice' && (
               <>
                 <input
                   type="number"
                   min={10}
-                  placeholder="목표 연면적(㎡)"
+                  placeholder={briefTargetGrossArea ? `예: ${Math.round(briefTargetGrossArea)}` : '목표 연면적(㎡)'}
                   value={targetGross}
                   onChange={(e) => setTargetGross(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && canApplyTargetGross) handleScaleToTarget();
+                  }}
                   className="w-36 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 font-mono"
                 />
                 <button
                   onClick={handleScaleToTarget}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
+                  disabled={!canApplyTargetGross}
+                  title={canApplyTargetGross ? '입력한 목표 연면적에 맞춰 전 실 비례 스케일' : '목표 연면적(10㎡ 이상)을 먼저 입력하세요'}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Scaling className="w-3.5 h-3.5" />
                   비율 스케일 적용
@@ -803,8 +853,9 @@ export const SpaceProgramModule: React.FC<Props> = ({
                     <td className="py-2 px-2 text-center">
                       <button
                         onClick={() => removeRoom(r.id)}
-                        className="text-slate-400 hover:text-rose-600 p-1"
-                        title="행 삭제"
+                        disabled={rooms.length <= 1}
+                        className="text-slate-400 hover:text-rose-600 p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={rooms.length <= 1 ? '최소 1개 실은 유지되어야 합니다' : '행 삭제'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

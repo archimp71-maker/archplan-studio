@@ -9,6 +9,7 @@ import {
   generateSchematicPlan,
   PlanLayoutType,
 } from '../utils/schematicPlan';
+import { saveTextDownload } from '../utils/fileSave';
 
 interface Props {
   projectName: string;
@@ -37,16 +38,6 @@ const ZONE_FILL_CAD: Record<ZoneCode, string> = {
   Z4: 'rgba(167, 139, 250, 0.18)',
   Z5: 'rgba(148, 163, 184, 0.18)',
 };
-
-function downloadFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 export const SchematicPlanPanel: React.FC<Props> = ({
   projectName,
@@ -100,23 +91,29 @@ export const SchematicPlanPanel: React.FC<Props> = ({
 
   const handleExportDxf = () => {
     const dxf = exportSchematicPlanToDXF(plan, dxfArrange);
-    downloadFile(`${safeName}_단선계획평면.dxf`, dxf);
+    const savedPath = saveTextDownload(`${safeName}_단선계획평면.dxf`, dxf, 'application/dxf');
     setStatusMsg(
-      `AutoCAD 단선 계획평면(.dxf) 저장 완료 — 전체 ${plan.floors.length}개 층 (${
-        dxfArrange === 'side_by_side' ? '나란히 전개' : '층별 레이어 중첩'
-      }), 미터(m) 단위`
+      savedPath
+        ? `Android 저장 완료 (${savedPath}) — 전체 ${plan.floors.length}개 층 DXF`
+        : `AutoCAD 단선 계획평면(.dxf) 저장 완료 — 전체 ${plan.floors.length}개 층 (${
+            dxfArrange === 'side_by_side' ? '나란히 전개' : '층별 레이어 중첩'
+          }), 미터(m) 단위`
     );
   };
 
   const handleExportSvg = () => {
     const el = document.getElementById('schematic-plan-svg');
     if (!el) return;
-    downloadFile(
+    const savedPath = saveTextDownload(
       `${safeName}_${activeFloor.floorLabel}_단선평면.svg`,
       '<?xml version="1.0" encoding="UTF-8"?>\n' + el.outerHTML,
       'image/svg+xml'
     );
-    setStatusMsg(`${activeFloor.floorLabel} 단선 평면 SVG를 저장했습니다.`);
+    setStatusMsg(
+      savedPath
+        ? `Android 저장 완료 (${savedPath})`
+        : `${activeFloor.floorLabel} 단선 평면 SVG를 저장했습니다.`
+    );
   };
 
   const bg = cadDark ? '#0f172a' : '#ffffff';

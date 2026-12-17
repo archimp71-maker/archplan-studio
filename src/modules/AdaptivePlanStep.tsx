@@ -47,7 +47,7 @@ export const AdaptivePlanStep: React.FC<Props> = ({
   // so switching to 각론·계획지 자동보정 is reflected even when the brief still lists rooms.
   const hasBriefRooms = (project.brief?.requestedRooms?.length || 0) > 0;
   const isBriefPriority = project.programSourceNote
-    ? project.programSourceNote.startsWith('[요구서 우선]')
+    ? project.programSourceNote.startsWith('[요구서 우선')
     : hasBriefRooms;
 
   const handleResynthesize = (forceSiteAdapt = false) => {
@@ -223,7 +223,8 @@ export const AdaptivePlanStep: React.FC<Props> = ({
             />
             <button
               onClick={handleSearchRag}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] text-xs font-medium hover:bg-slate-800"
+              disabled={!ragQuery.trim()}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-slate-900 text-[#f6f4f0] text-xs font-medium hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Search className="w-3.5 h-3.5" /> 인용 검색
             </button>
@@ -260,6 +261,8 @@ export const AdaptivePlanStep: React.FC<Props> = ({
         site={project.site}
         onChangeSite={(site) => onUpdateProject((p) => ({ ...p, site }))}
         onResetModel={() => handleResynthesize(false)}
+        briefTargetGrossArea={project.brief?.targetGrossArea ?? null}
+        resetLabel={isBriefPriority ? '요구서 원안 복원' : '각론·계획지 재보정'}
       />
     </div>
   );

@@ -33,7 +33,8 @@ export async function extractPdfDetailed(file: File): Promise<PdfExtractResult> 
     const items: PositionedText[] = [];
     for (const raw of content.items) {
       if (!('str' in raw)) continue;
-      const str = raw.str;
+      // Hangul->PDF exports often emit \u0000 null bytes in place of spaces
+      const str = raw.str.replace(/\u0000+/g, ' ');
       if (!str && !raw.hasEOL) continue;
       const tr = Array.isArray(raw.transform) ? raw.transform : [1, 0, 0, 1, 0, 0];
       items.push({
@@ -45,9 +46,16 @@ export async function extractPdfDetailed(file: File): Promise<PdfExtractResult> 
       });
     }
 
-    // Group items into visual rows by Y coordinate (PDF Y increases upward)
+    // Group items into visual rows by Y coordinate (PDF Y increases upward).
+    // Also snap isolated superscript "2"/"²" sitting 2~7.5pt above an "m" cell back onto that row.
     const rows: { y: number; cells: PositionedText[] }[] = [];
+    const deferredSuperscripts: PositionedText[] = [];
     for (const it of items) {
+      const trimmedIt = it.str.trim();
+      if ((trimmedIt === '2' || trimmedIt === '²') && it.w <= 8) {
+        deferredSuperscripts.push(it);
+        continue;
+      }
       let target = rows.find((r) => Math.abs(r.y - it.y) <= 3.5);
       if (!target) {
         target = { y: it.y, cells: [] };
@@ -55,6 +63,33 @@ export async function extractPdfDetailed(file: File): Promise<PdfExtractResult> 
       }
       target.cells.push(it);
     }
+
+    for (const sup of deferredSuperscripts) {
+      let merged = false;
+      for (const r of rows) {
+        const dy = sup.y - r.y;
+        if (dy >= 1.5 && dy <= 7.8) {
+          const mCell = r.cells.find((c) => {
+            const cEnd = c.x + (c.w > 0 ? c.w : c.str.length * 4);
+            return /[mM]\s*$/.test(c.str) && sup.x >= cEnd - 4 && sup.x <= cEnd + 10;
+          });
+          if (mCell) {
+            mCell.str = mCell.str.replace(/[mM](\s*)$/, '㎡$1');
+            merged = true;
+            break;
+          }
+        }
+      }
+      if (!merged) {
+        let target = rows.find((r) => Math.abs(r.y - sup.y) <= 3.5);
+        if (!target) {
+          target = { y: sup.y, cells: [] };
+          rows.push(target);
+        }
+        target.cells.push(sup);
+      }
+    }
+
     rows.sort((a, b) => b.y - a.y);
 
     const lines: string[] = [];
@@ -76,7 +111,7 @@ export async function extractPdfDetailed(file: File): Promise<PdfExtractResult> 
         line += piece;
         prevEnd = c.x + (c.w > 0 ? c.w : piece.length * 4);
       }
-      const trimmed = line.replace(/[ \u00A0]+/g, ' ').replace(/\s*\t\s*/g, '\t').trim();
+      const trimmed = line.replace(/[\u0000 \u00A0]+/g, ' ').replace(/\s*\t\s*/g, '\t').trim();
       if (trimmed) lines.push(trimmed);
     }
 

@@ -15,6 +15,7 @@ import {
 import { LocalLLMConfig, MindmapNode, ProcessData, ProgramModel, ProjectState } from '../types';
 import { MermaidBox } from '../components/MermaidBox';
 import { DEFAULT_LLM_CONFIG, listLocalModels, runLocalLlm } from '../utils/localLlm';
+import { saveDataUrlDownload, saveTextDownload } from '../utils/fileSave';
 
 interface Props {
   mindmapData: MindmapNode;
@@ -68,7 +69,7 @@ export const MindmapExportModule: React.FC<Props> = ({
     setStatusMsg(
       res.ok
         ? `로컬 LLM 연결 성공 — 설치된 모델 ${res.models.length}개 감지`
-        : `로컬 LLM 미연결 (${res.error}). PC에서 Ollama를 실행한 뒤 다시 확인하세요.`
+        : `로컬 Ollama 미실행 상태입니다. 별도 설치 없이도 내장 오프라인 건축 분석 엔진으로 즉시 검토할 수 있습니다.`
     );
   };
 
@@ -92,7 +93,23 @@ export const MindmapExportModule: React.FC<Props> = ({
     if (res.ok) {
       setLlmReply(res.text);
     } else {
-      setStatusMsg(`로컬 LLM 호출 실패: ${res.error}`);
+      const maxFarArea = Math.round((project.site.siteArea * project.site.farLimit) / 100);
+      const maxBcrArea = Math.round((project.site.siteArea * project.site.bcrLimit) / 100);
+      const avgFloor = Math.round(grossArea / Math.max(1, project.site.floorsAbove));
+      const reqParking = Math.ceil(grossArea / Math.max(1, project.site.parkingPerSqm));
+      const farOk = grossArea <= maxFarArea;
+      const bcrOk = avgFloor <= maxBcrArea;
+      setLlmReply(
+        [
+          `[내장 오프라인 건축계획 종합 검토 — ${project.projectName}]`,
+          `1. 규모·법규 적합성: 계획 연면적 ${grossArea.toLocaleString()}㎡ vs 용적률 허용 ${maxFarArea.toLocaleString()}㎡ (${farOk ? '적합' : '초과 → 규모/층수 조정 필요'}) · 기준층 평균 ${avgFloor.toLocaleString()}㎡ vs 건폐율 허용 ${maxBcrArea.toLocaleString()}㎡ (${bcrOk ? '적합' : '초과 → 상층부 증축/이격 검토'})`,
+          `2. 스페이스 프로그램 (${project.rooms.length}개 실): 순면적 ${Math.round(netArea).toLocaleString()}㎡ + 공용·코어 ${Math.round(coreArea).toLocaleString()}㎡ (그로싱 ×${project.grossingFactor.toFixed(2)}). ${project.brief?.targetGrossArea ? `요구서 목표 연면적(${Math.round(project.brief.targetGrossArea).toLocaleString()}㎡) 대비 오차 ${Math.round(((grossArea - project.brief.targetGrossArea) / project.brief.targetGrossArea) * 100)}%` : '대지 허용 규모 기준 자동 산정 완료'}`,
+          `3. 주차·동선 계획: 예상 법정 주차 ${reqParking}대(1대/${project.site.parkingPerSqm}㎡). 보행 주출입구와 차량·하역 동선을 대지 전면에서 명확히 분리 권장.`,
+          `4. 조닝·매스 연계: 수평(${project.zoning.horizontal}) · 수직(${project.zoning.vertical}) 원칙을 유지하고 지상 ${project.site.floorsAbove}층 매스의 북측 일조권 단차를 테라스·휴게공간으로 전환하세요.`,
+          `5. 컨셉 구현: "${project.concept.conceptStatement}" 구현을 위해 저층 공용부 개방률과 자연채광 아트리움을 단선 계획평면(.DXF) 및 3D 매스(.OBJ)에서 우선 검증하세요.`,
+        ].join('\n\n')
+      );
+      setStatusMsg('로컬 Ollama 미실행 → 내장 오프라인 건축 종합 검토를 생성했습니다.');
     }
   };
 
@@ -175,16 +192,38 @@ export const MindmapExportModule: React.FC<Props> = ({
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(checkRows), '5_30단계체크리스트');
 
     const safeName = (project.projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
-    XLSX.writeFile(wb, `${safeName}_스페이스프로그램.xlsx`);
-    setStatusMsg('Excel(.xlsx) 파일이 생성되었습니다.');
+    const fileName = `${safeName}_스페이스프로그램.xlsx`;
+    const isAndroidBridge = Boolean((window as unknown as { ArchPlanAndroid?: { saveFile?: unknown } }).ArchPlanAndroid?.saveFile);
+    if (isAndroidBridge) {
+      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      const savedPath = saveDataUrlDownload(
+        fileName,
+        `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64}`
+      );
+      setStatusMsg(savedPath ? `Android Excel 저장 완료: ${savedPath}` : `Excel(${fileName}) 파일이 생성되었습니다.`);
+    } else {
+      XLSX.writeFile(wb, fileName);
+      setStatusMsg('Excel(.xlsx) 파일이 생성되었습니다.');
+    }
   };
 
   const handleExportPDF = async () => {
     const safeName = (project.projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
+    const isAndroidBridge = Boolean((window as unknown as { ArchPlanAndroid?: { saveFile?: unknown } }).ArchPlanAndroid?.saveFile);
     if (window.archplanAPI?.isElectron) {
       const res = await window.archplanAPI.exportPDF(`${safeName}_기획보고서.pdf`);
       if (res.ok) setStatusMsg(`PDF 저장 완료: ${res.filePath}`);
       else if (!res.canceled) setStatusMsg(`PDF 저장 실패: ${res.error}`);
+    } else if (isAndroidBridge) {
+      const roomRowsHtml = project.rooms
+        .map(
+          (r) =>
+            `<tr><td>${r.zoneLabel}</td><td>${r.name}</td><td style="text-align:right">${r.qty}</td><td style="text-align:right">${r.unitArea}</td><td style="text-align:right">${Math.round(r.qty * r.unitArea)}</td><td>${r.note || ''}</td></tr>`
+        )
+        .join('');
+      const reportHtml = `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><title>${project.projectName} 건축기획 보고서</title><style>body{font-family:sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:22px;border-bottom:2px solid #111;padding-bottom:8px}h2{font-size:15px;margin-top:20px;color:#1d4ed8}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px}th{background:#f1f5f9;text-align:left}</style></head><body><h1>${project.projectName} — 건축기획 보고서</h1><p><strong>발주처:</strong> ${project.clientName || '-'} | <strong>위치:</strong> ${project.location || '-'} | <strong>유형:</strong> ${currentModel.code} ${currentModel.title}</p><p><strong>대지면적:</strong> ${project.site.siteArea.toLocaleString()}㎡ | <strong>건폐/용적:</strong> ${project.site.bcrLimit}% / ${project.site.farLimit}% | <strong>규모:</strong> 지상 ${project.site.floorsAbove}층 | <strong>계획 연면적:</strong> ${grossArea.toLocaleString()}㎡ (순 ${Math.round(netArea).toLocaleString()}㎡)</p><h2>1. 핵심 컨셉</h2><p>${project.concept.conceptStatement}</p><h2>2. 조닝 계획</h2><ul><li>수평: ${project.zoning.horizontal}</li><li>수직: ${project.zoning.vertical}</li><li>동선: ${project.zoning.circulation}</li></ul><h2>3. 스페이스 프로그램 (${project.rooms.length}개 실)</h2><table><thead><tr><th>존</th><th>실명</th><th>수량</th><th>단위(㎡)</th><th>합계(㎡)</th><th>비고</th></tr></thead><tbody>${roomRowsHtml}</tbody></table></body></html>`;
+      const savedPath = saveTextDownload(`${safeName}_기획보고서.html`, reportHtml, 'text/html;charset=utf-8');
+      setStatusMsg(savedPath ? `Android 인쇄용 기획보고서 저장 완료: ${savedPath}` : '인쇄용 기획보고서(.html)를 저장했습니다.');
     } else {
       window.print();
       setStatusMsg('브라우저 인쇄(PDF 저장) 대화상자를 열었습니다.');
@@ -198,14 +237,12 @@ export const MindmapExportModule: React.FC<Props> = ({
       const res = await window.archplanAPI.saveProject(`${safeName}.archplan.json`, content);
       if (res.ok) setStatusMsg(`프로젝트 저장 완료: ${res.filePath}`);
     } else {
-      const blob = new Blob([content], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${safeName}.archplan.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setStatusMsg('프로젝트 파일(.archplan.json)을 다운로드했습니다.');
+      const savedPath = saveTextDownload(`${safeName}.archplan.json`, content, 'application/json;charset=utf-8');
+      setStatusMsg(
+        savedPath
+          ? `Android 프로젝트 파일 저장 완료: ${savedPath}`
+          : '프로젝트 파일(.archplan.json)을 다운로드했습니다.'
+      );
     }
   };
 

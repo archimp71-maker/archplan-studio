@@ -30,6 +30,7 @@ import {
   scalePolygonToArea,
 } from '../utils/cadastralVector';
 import { runLocalLlm } from '../utils/localLlm';
+import { saveTextDownload } from '../utils/fileSave';
 
 interface Props {
   projectName: string;
@@ -52,14 +53,8 @@ const SAMPLE_REGISTRY = `등기사항전부증명서 (말소사항 포함)
 【 을 구 】 (소유권 이외의 권리에 관한 사항)
 1 | 근저당권설정 | 채권최고액 금 1,200,000,000원 | 근저당권자 주식회사 국민은행`;
 
-function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8'): string | null {
+  return saveTextDownload(filename, content, mime);
 }
 
 export const SiteRegistryModule: React.FC<Props> = ({
@@ -136,7 +131,19 @@ export const SiteRegistryModule: React.FC<Props> = ({
       onChangeRegistry({ ...registry, llmReview: res.text });
       setMsg(`로컬 LLM(${llmConfig.model}) 심층 분석 완료`);
     } else {
-      setMsg(`로컬 LLM 연결 실패 (${res.error}) — 8번 탭에서 Ollama 실행 상태를 확인하세요.`);
+      const riskLines =
+        registry.risks.length > 0
+          ? registry.risks.map((r) => `  - [${r.level.toUpperCase()}] ${r.section} · ${r.title}: ${r.detail}`).join('\n')
+          : '  - 중대 제한물권·소유권 분쟁 항목 미검출 (최신 발급본 기준 재확인 권장)';
+      const offlineReview = [
+        `[내장 오프라인 법규·권리 리스크 자동 진단]`,
+        `1. 대지 기본정보: ${registry.address || '소재지 미상'} / 지목 ${registry.landCategory || '미확인'} / 면적 ${registry.areaSqm ? `${registry.areaSqm.toLocaleString()}㎡` : '미확인'}`,
+        `2. 갑구(소유권) 검토: ${registry.ownershipSummary || '소유권 단독/공유 여부 확인 필요'} — 공유지분 시 건축허가 전 전원 동의서 확보 필수`,
+        `3. 을구(제한물권) 및 탐지 리스크:\n${riskLines}`,
+        `4. 설계 착수 전 필수 확인 서류: 토지이음(토지이용계획확인원), 지적도등본, 건축물대장, 도로대장(접도 2m·4m 이상 확인)`,
+      ].join('\n');
+      onChangeRegistry({ ...registry, llmReview: offlineReview });
+      setMsg('로컬 Ollama 미실행 → 내장 오프라인 법규·권리 리스크 진단을 자동 생성했습니다.');
     }
   };
 
@@ -272,7 +279,7 @@ export const SiteRegistryModule: React.FC<Props> = ({
             <label className="flex items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 cursor-pointer text-xs font-semibold text-blue-800">
               <Upload className="w-4 h-4" />
               {loadingPdf ? 'PDF 텍스트 추출 중...' : '등기사항전부증명서 PDF / 텍스트 파일 첨부 (100% 오프라인 처리)'}
-              <input type="file" accept=".pdf,.txt" onChange={handleRegistryFile} className="hidden" />
+              <input type="file" accept="*/*" onChange={handleRegistryFile} className="hidden" />
             </label>
 
             <textarea
@@ -285,7 +292,8 @@ export const SiteRegistryModule: React.FC<Props> = ({
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleParseText}
-                className="px-4 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800"
+                disabled={!rawInput.trim()}
+                className="px-4 py-2 text-xs font-medium rounded-full bg-slate-900 text-[#f6f4f0] hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 등기부등본 자동 분석
               </button>

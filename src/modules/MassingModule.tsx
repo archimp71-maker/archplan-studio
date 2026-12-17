@@ -27,6 +27,7 @@ import { runLocalLlm } from '../utils/localLlm';
 import { SchematicPlanPanel } from '../components/SchematicPlanPanel';
 
 import { PlanLayoutType } from '../utils/schematicPlan';
+import { saveTextDownload } from '../utils/fileSave';
 
 interface Props {
   projectName: string;
@@ -175,8 +176,8 @@ export const MassingModule: React.FC<Props> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#f3f1ed');
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 1000);
     const span = Math.max(25, Math.sqrt(massGeometry.parcelArea) * 1.8);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, Math.max(2000, span * 12));
     camera.position.set(span * 0.95, span * 0.85, span * 1.15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -315,15 +316,13 @@ export const MassingModule: React.FC<Props> = ({
 
   const handleExportObj = () => {
     const obj = buildObjFromFloors(massGeometry.floors);
-    const blob = new Blob([obj], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const safeName = (projectName || 'ArchPlan').replace(/[^a-zA-Z0-9가-힣_-]/g, '_');
-    a.href = url;
-    a.download = `${safeName}_3D매스.obj`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setStatusMsg('3D 매스 파일(.obj)을 저장했습니다. SketchUp·Rhino·Blender에서 바로 열 수 있습니다.');
+    const savedPath = saveTextDownload(`${safeName}_3D매스.obj`, obj, 'text/plain;charset=utf-8');
+    setStatusMsg(
+      savedPath
+        ? `Android 3D 매스(.obj) 저장 완료: ${savedPath}`
+        : '3D 매스 파일(.obj)을 저장했습니다. SketchUp·Rhino·Blender에서 바로 열 수 있습니다.'
+    );
   };
 
   const handleSketchUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -394,7 +393,27 @@ export const MassingModule: React.FC<Props> = ({
       onChangeMassing({ ...massing, llmDesignProposal: res.text });
       setStatusMsg(`로컬 LLM(${llmConfig.model}) 디자인 발전 제안 생성 완료`);
     } else {
-      setStatusMsg(`로컬 LLM 연결 실패 (${res.error}) — 8번 탭에서 Ollama 연결 상태를 확인하세요.`);
+      const safePodium = Math.min(massing.podiumFloors, site.floorsAbove);
+      const upperFloors = Math.max(0, site.floorsAbove - safePodium);
+      const topRooms = rooms.slice(0, 4).map((r) => r.name).join(', ') || currentModel.title;
+      const offlineProposal = [
+        `[내장 오프라인 디자인 발전안 — ${projectName} (${currentModel.code} ${currentModel.title})]`,
+        `■ 1. 법규 3D 매스 분절 대안 2가지 (대지 ${Math.round(massGeometry.parcelArea).toLocaleString()}㎡ · 지상 ${site.floorsAbove}층 · 최고높이 ${massGeometry.maxHeight.toFixed(1)}m)`,
+        `  • 대안 A (포디엄+상층 분절형): 저층 ${safePodium}개 층을 가로 전면(이격 ${massing.frontSetback}m) 개방 공용기단으로 구성하고, 상층 ${upperFloors}개 층을 ${massing.towerInset}m 후퇴시켜 매스 압박감을 줄임 (현재 건폐 ${massGeometry.bcrPct.toFixed(1)}% / 용적 ${massGeometry.farPct.toFixed(1)}%).`,
+        `  • 대안 B (중정·아트리움 관입형): 핵심 프로그램(${topRooms}) 사이에 자연채광 보이드를 삽입해 수직 시각 연계와 환기 효율을 강화.`,
+        `■ 2. 입면 · 개구부 · 재료 전략 ("${concept.conceptStatement}")`,
+        `  • 저층부(${safePodium}F 이하): 높은 층고(${massing.floorHeight}m)와 투과성 로이복층유리 커튼월로 가로 활성화 및 공공성 확보.`,
+        `  • 상층부: 남·서측 수직/수평 루버 차양으로 냉방부하 저감(ZEB 대응), 저채도 석재·노출콘크리트·테라코타 패널 조합으로 주변 맥락과 조화.`,
+        `■ 3. 정북 일조권 단차 · 외부공간 활용`,
+        massing.applySolarSetback
+          ? `  • 건축법 제61조 정북 사선제한 적용에 따른 북측 계단식 후퇴 구간을 옥상정원·휴게 테라스 및 커뮤니티 데크로 적극 전환.`
+          : `  • 정북 사선제한 미적용 구간이나 인접대지 프라이버시 확보를 위해 북측 이격(${massing.rearSetback}m)에 완충 식재와 보행 쉼터 배치.`,
+        massing.designDevNotes ? `■ 4. 디자이너 메모 반영: "${massing.designDevNotes}" → 3D 매스 .OBJ 및 단선 계획평면 .DXF에 즉시 반영 가능.` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      onChangeMassing({ ...massing, llmDesignProposal: offlineProposal });
+      setStatusMsg('로컬 Ollama 미실행 → 내장 오프라인 디자인 발전 제안을 자동 생성했습니다.');
     }
   };
 
@@ -507,7 +526,8 @@ export const MassingModule: React.FC<Props> = ({
               { key: 'towerInset', label: '상층부 추가 후퇴 (m)', min: 0, max: 5, step: 0.5 },
             ].map((item) => {
               const k = item.key as keyof MassingSettings;
-              const val = Number(massing[k] || 0);
+              const rawVal = Number(massing[k] || 0);
+              const val = Math.max(item.min, Math.min(item.max, rawVal));
               return (
                 <div key={item.key}>
                   <div className="flex justify-between font-medium text-slate-700 mb-0.5">

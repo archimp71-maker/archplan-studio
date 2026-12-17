@@ -302,7 +302,7 @@ export default function App() {
                 ArchPlan <span className="font-normal text-slate-500">Studio</span>
               </div>
               <div className="text-[9.5px] sm:text-[10px] text-slate-400 mt-0.5 sm:mt-1 tracking-[0.07em] uppercase">
-                v3.5 · Built-in AI + 3D
+                v3.6 · Built-in AI + 3D
               </div>
             </div>
             <span className="hidden md:block w-px h-6 bg-black/[0.08] mx-1" />

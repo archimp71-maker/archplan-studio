@@ -49,7 +49,8 @@ export function findParkingForMajor(majorCode: string) {
 
 export function matchZoningDistrictByName(zoningName: string) {
   if (!zoningName) return null;
-  const compact = zoningName.replace(/\s+/g, '');
+  // Strip parenthetical qualifiers such as "(7층이하)" before matching
+  const compact = zoningName.replace(/\([^)]*\)/g, '').replace(/\s+/g, '');
   // Exact / strong substring match first
   for (const d of zoningDistricts) {
     const dCompact = d.name.replace(/\s+/g, '');
@@ -205,55 +206,118 @@ function trimInlineField(raw: string, maxLen = 72): string {
     .slice(0, maxLen);
 }
 
-/** Extract area in ㎡ (supports ㎡, m², m2, 제곱미터, 평 -> auto-converted). */
-function extractAreaByLabels(text: string, labelPattern: string): { value: number; evidence: string } | null {
-  // Handle both "대지면적: 1,600㎡" and table row "대 지 면 적\t약 1,600.5 m²" and "450평"
-  const re = new RegExp(
-    `(?:${labelPattern})\\s*(?:\\([^)]*\\))?\\s*[:：\\t|]?\\s*(?:약|총|기준|계획|예정|법정|대략)?\\s*([\\d,]+(?:\\.\\d+)?)\\s*(㎡|m²|m2|제곱미터|평방미터|평)(?![가-힣])`,
-    'i'
-  );
-  const m = text.match(re);
-  if (m) {
-    const rawNum = parseFloat(m[1].replace(/,/g, ''));
-    if (Number.isFinite(rawNum) && rawNum > 0) {
-      const isPyeong = m[2] === '평';
-      const sqm = isPyeong ? Math.round(rawNum * PYEONG_TO_SQM * 10) / 10 : rawNum;
-      return { value: sqm, evidence: m[0].replace(/\s+/g, ' ').trim().slice(0, 48) };
+/** Deduplicate triple-printed Hangul shadow text like "「개봉3동 청사」「개봉3동 청사」「개봉3동 청사」". */
+function collapseRepeatedPhrase(raw: string): string {
+  const s = raw.trim();
+  for (let rep = 3; rep >= 2; rep--) {
+    if (s.length >= rep * 4 && s.length % rep === 0) {
+      const part = s.slice(0, s.length / rep);
+      if (part.repeat(rep) === s) return part.trim();
     }
   }
-  // Table fallback where unit is in the label header: "대지면적(㎡)\t1,600"
-  const reUnitInHeader = new RegExp(
-    `(?:${labelPattern})\\s*\\(\\s*(㎡|m²|m2|평)\\s*\\)\\s*[:：\\t|]?\\s*(?:약|총)?\\s*([\\d,]+(?:\\.\\d+)?)`,
-    'i'
+  const m = s.match(/^(.{4,40}?)\1{1,3}$/);
+  return m ? m[1].trim() : s;
+}
+
+/** Extract area in ㎡ (supports ㎡, m², m2, bare Hangul-PDF 'm', 제곱미터, 평 -> auto-converted). */
+function extractAreaByLabels(
+  text: string,
+  labelPattern: string,
+  options?: { minArea?: number; skipQualification?: boolean }
+): { value: number; evidence: string } | null {
+  const minArea = options?.minArea ?? 20;
+  const skipQual = options?.skipQualification ?? false;
+
+  const isQualificationContext = (idx: number, matched: string): boolean => {
+    if (!skipQual) return false;
+    const before = text.slice(Math.max(0, idx - 28), idx);
+    const after = text.slice(idx + matched.length, idx + matched.length + 24);
+    if (/(?:실적|유사\s*용역|수행\s*실적|참가\s*자격|자격\s*기준|공모\s*자격)/.test(before)) return true;
+    if (/^\s*(?:이상|이내)?(?:인\s*(?:사업|건축물|실적)|을\s*초과)/.test(after)) return true;
+    return false;
+  };
+
+  // 1) Explicit label followed by optional particle/=/colon/paren and area number + unit
+  //    NOTE: (?![가-힣]) applies ONLY to '평' and bare 'm', NOT to '㎡|m²|m2' (so "16,220㎡이하" and "8,500㎡내외" match!).
+  const re = new RegExp(
+    `(?:${labelPattern})(?:\\s*(?:은|는|이))?\\s*(?:\\([^)]{0,18}\\))?\\s*[:：=\\t|(]?\\s*(?:약|총|기준|계획|예정|법정|대략|최소|최대|전체)?\\s*([\\d,]+(?:\\.\\d+)?)\\s*(㎡|m²|m2|제곱미터|평방미터|평(?![가-힣])|m(?![a-zA-Z가-힣0-9]))`,
+    'gi'
   );
-  const m2 = text.match(reUnitInHeader);
-  if (m2) {
+  for (const m of text.matchAll(re)) {
+    const idx = m.index ?? 0;
+    if (isQualificationContext(idx, m[0])) continue;
+    const rawNum = parseFloat(m[1].replace(/,/g, ''));
+    if (Number.isFinite(rawNum) && rawNum >= minArea && rawNum <= 2_000_000) {
+      const isPyeong = m[2] === '평';
+      const sqm = isPyeong ? Math.round(rawNum * PYEONG_TO_SQM * 10) / 10 : rawNum;
+      return { value: sqm, evidence: m[0].replace(/\s+/g, ' ').trim().slice(0, 52) };
+    }
+  }
+
+  // 2) Parenthesized direct form: "대지면적(34,000㎡)" or "부지면적(7,776.6㎡)"
+  const reParen = new RegExp(
+    `(?:${labelPattern})\\s*\\(\\s*(?:약|총)?\\s*([\\d,]+(?:\\.\\d+)?)\\s*(㎡|m²|m2|제곱미터|평(?![가-힣])|m(?![a-zA-Z가-힣0-9]))`,
+    'gi'
+  );
+  for (const m of text.matchAll(reParen)) {
+    const idx = m.index ?? 0;
+    if (isQualificationContext(idx, m[0])) continue;
+    const rawNum = parseFloat(m[1].replace(/,/g, ''));
+    if (Number.isFinite(rawNum) && rawNum >= minArea && rawNum <= 2_000_000) {
+      const isPyeong = m[2] === '평';
+      const sqm = isPyeong ? Math.round(rawNum * PYEONG_TO_SQM * 10) / 10 : rawNum;
+      return { value: sqm, evidence: m[0].replace(/\s+/g, ' ').trim().slice(0, 52) };
+    }
+  }
+
+  // 3) Table fallback where unit is in the label header: "대지면적(㎡)\t1,600"
+  const reUnitInHeader = new RegExp(
+    `(?:${labelPattern})\\s*\\(\\s*(㎡|m²|m2|평)\\s*\\)\\s*[:：=\\t|]?\\s*(?:약|총|최소|최대)?\\s*([\\d,]+(?:\\.\\d+)?)`,
+    'gi'
+  );
+  for (const m2 of text.matchAll(reUnitInHeader)) {
+    const idx = m2.index ?? 0;
+    if (isQualificationContext(idx, m2[0])) continue;
     const rawNum = parseFloat(m2[2].replace(/,/g, ''));
-    if (Number.isFinite(rawNum) && rawNum > 0) {
+    if (Number.isFinite(rawNum) && rawNum >= minArea && rawNum <= 2_000_000) {
       const sqm = m2[1] === '평' ? Math.round(rawNum * PYEONG_TO_SQM * 10) / 10 : rawNum;
-      return { value: sqm, evidence: m2[0].replace(/\s+/g, ' ').trim().slice(0, 48) };
+      return { value: sqm, evidence: m2[0].replace(/\s+/g, ' ').trim().slice(0, 52) };
     }
   }
   return null;
 }
 
-/** Extract Korean zoning district from brief text (label line first, then full-text scan). */
+/** Extract Korean zoning district from brief text (label line first, then full-text & displaced Hangul PDF scan). */
 function extractZoningFromText(text: string): { id: string; name: string; bcrMax: number; typicalFar: number; evidence: string } | null {
   const labeled = text.match(
-    /(?:용\s*도\s*지\s*역|지역\s*[·/]\s*지구|도시\s*계획\s*사항)\s*[:：\t|]?\s*([^\n]{2,60})/
+    /(?:용\s*도\s*지\s*역|지역\s*[·/]?\s*지구|도시\s*계획\s*사항)\s*[:：\t|]?\s*([^\n]{2,80})/
   );
   if (labeled) {
-    const snippet = trimInlineField(labeled[1], 60);
+    const snippet = trimInlineField(labeled[1], 72);
     const d = matchZoningDistrictByName(snippet);
     if (d) return { id: d.id, name: d.name, bcrMax: d.bcrMax, typicalFar: d.typicalFar, evidence: snippet };
+    // Handle Hangul->PDF displaced numeral in labeled line: "제 종일반주거지역 자연경관지구1"
+    const dispInLabel = snippet.match(/제\s*종\s*(?:\([^)]*\)\s*)?(일반|전용)\s*주거\s*지역[^\n]{0,36}?([123])/);
+    if (dispInLabel) {
+      const recon = `제${dispInLabel[2]}종${dispInLabel[1]}주거지역`;
+      const d2 = matchZoningDistrictByName(recon);
+      if (d2) return { id: d2.id, name: d2.name, bcrMax: d2.bcrMax, typicalFar: d2.typicalFar, evidence: recon };
+    }
   }
-  // Direct scan across known Korean zoning phrases anywhere in the brief
+  // Direct scan across known Korean zoning phrases (supporting parentheticals like "제2종(7층이하)일반주거지역")
   const direct = text.match(
-    /(?:제\s*[123]\s*종\s*(?:일반|전용)\s*주거\s*지역|준\s*주거\s*지역|(?:중심|일반|근린|유통)\s*상업\s*지역|(?:전용|일반|준)\s*공업\s*지역|(?:자연|생산|보전)\s*녹지\s*지역|계획\s*관리\s*지역|농림\s*지역)/
+    /(?:제\s*[123]\s*종\s*(?:\([^)]{1,18}\)\s*)?(?:일반|전용)\s*주거\s*지역|준\s*주거\s*지역|(?:중심|일반|근린|유통)\s*상업\s*지역|(?:전용|일반|준)\s*공업\s*지역|(?:자연|생산|보전)\s*녹지\s*지역|계획\s*관리\s*지역|농림\s*지역)/
   );
   if (direct) {
     const d = matchZoningDistrictByName(direct[0]);
     if (d) return { id: d.id, name: d.name, bcrMax: d.bcrMax, typicalFar: d.typicalFar, evidence: direct[0].trim() };
+  }
+  // Full-text fallback for Hangul->PDF displaced numeral: "제 종일반주거지역 ... 2"
+  const displaced = text.match(/제\s*종\s*(?:\([^)]{1,18}\)\s*)?(일반|전용)\s*주거\s*지역[^\n]{0,40}?([123])/);
+  if (displaced) {
+    const recon = `제${displaced[2]}종${displaced[1]}주거지역`;
+    const d = matchZoningDistrictByName(recon);
+    if (d) return { id: d.id, name: d.name, bcrMax: d.bcrMax, typicalFar: d.typicalFar, evidence: recon };
   }
   return null;
 }
@@ -313,6 +377,140 @@ function extractEnvInputsFromText(text: string): Record<string, string> {
   return envInputs;
 }
 
+/**
+ * Multi-line Korean competition concept & design-direction extractor.
+ * Scans real section headings (skipping TOC lines) for 설계 기본방향 / 설계의 주안점 / 공모 목적 / 사업 목적.
+ */
+function extractConceptAndGuidelines(lines: string[]): {
+  conceptStatement: string | null;
+  guidelines: string[];
+} {
+  const guidelines: string[] = [];
+  const seen = new Set<string>();
+
+  const isTocOrNoise = (l: string) =>
+    /\.{3,}|·{3,}|…{2,}|-{4,}|─{3,}|\t\d{1,3}$/.test(l) ||
+    /^(?:목\s*차|-\s*\d+\s*-|\d{1,3})$/.test(l);
+
+  const isGenericBoilerplate = (l: string) =>
+    /(?:필요한\s*사항을\s*규정|사항을\s*정함을\s*목적으로|당선작\s*및\s*입상작|이의를\s*제기할\s*수|작품\s*수준이\s*현저히|지침서에서\s*정하는|계약상대자|발주기관과\s*협의|제출도서|제출물|익명성|참가자격|심사위원|보상금|저작권료|세금공제|300\s*dpi|jpg|pdf|작품설명서|설계설명서|도판|업무수행\s*목표|발전과정|작성\s*항목|심사\s*결과|서식\s*\d|참여신청서|대표자\s*선임계|전기설비\s*계획서|부하\s*산정|개략\s*예산|심의\s*도서|흙막이|계획서|계획도|계산서|우[·.]?오수)/i.test(
+      l
+    );
+
+  const cleanSentence = (s: string) =>
+    s
+      .replace(/^(?:[-•*·▪▫▸▹▶▷○●□■◇◈Ÿ※①②③④⑤⑥⑦⑧⑨⑩]|[가-하]\.|\(\d+\)|\d+[.)])\s*/g, '')
+      .replace(/^[\[\(「『【]+|[\]\)」』】]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const pushGuideline = (raw: string) => {
+    const c = cleanSentence(raw);
+    if (c.length < 12 || c.length > 160) return;
+    if (/^(?:및|또는|등|도면|서식|별첨)\s/.test(c)) return;
+    if (isTocOrNoise(c) || isGenericBoilerplate(c)) return;
+    if (!/[가-힣]{4,}/.test(c)) return;
+    const key = c.slice(0, 24);
+    if (seen.has(key)) return;
+    seen.add(key);
+    guidelines.push(c);
+  };
+
+  // 1) Inline labeled directives: "설계방향: ..."
+  for (const line of lines) {
+    if (isTocOrNoise(line)) continue;
+    const m = line.match(
+      /^(?:설계\s*지침|핵심\s*지침|요구\s*지침|설계\s*방향|기본\s*방향|계획\s*방향|설계\s*목표|디자인\s*방향|컨셉|지침|주요\s*요구사항)\s*[:：]\s*(.+)/
+    );
+    if (m && m[1].trim().length >= 8) {
+      pushGuideline(m[1]);
+    }
+  }
+
+  // 2) Section-heading scan: require the heading to appear near the START of a line (not mid-sentence prose!)
+  const scanSection = (headingRe: RegExp, maxItems: number) => {
+    let found = 0;
+    for (let i = 0; i < lines.length && found < maxItems; i++) {
+      const line = lines[i];
+      if (isTocOrNoise(line)) continue;
+      if (isGenericBoilerplate(line)) continue;
+      const hm = line.match(headingRe);
+      if (!hm) continue;
+
+      // Check inline content after heading on same line (e.g. "1.1. 공모 목적 ▮ 생활체육시설 계획을 통한...")
+      const afterHead = line
+        .slice(hm[0].length)
+        .replace(/^[\s:：\-–—▮▪•·Ÿ\d.)]+/, '')
+        .trim();
+      if (afterHead.length >= 14 && !isGenericBoilerplate(afterHead)) {
+        const beforeCount = guidelines.length;
+        pushGuideline(afterHead);
+        if (guidelines.length > beforeCount) found++;
+      }
+
+      // Collect clean paragraph / bullet lines right below the heading
+      let paraBuf = '';
+      for (let j = i + 1; j < Math.min(lines.length, i + 12) && found < maxItems; j++) {
+        const sub = lines[j];
+        if (!sub || isTocOrNoise(sub)) continue;
+        // Stop on next numbered heading
+        if (/^(?:\d+\.\d+|\d+\.|[ⅠⅡⅢⅣⅤⅥ]\.|제\d+장)\s+[가-힣]/.test(sub) && !/^[가-하]\./.test(sub)) {
+          break;
+        }
+        const cleanedSub = cleanSentence(sub);
+        if (!cleanedSub || cleanedSub.length < 4) continue;
+        if (isGenericBoilerplate(cleanedSub)) continue;
+
+        const isBullet = /^[-•*·▪▫▸▹▶▷○●□■◇◈Ÿ①②③④⑤]|^[가-하]\.|^\(\d+\)/.test(sub);
+        if (isBullet && paraBuf.length >= 16) {
+          const beforeCount = guidelines.length;
+          pushGuideline(paraBuf);
+          if (guidelines.length > beforeCount) found++;
+          paraBuf = cleanedSub;
+        } else {
+          paraBuf = paraBuf ? `${paraBuf} ${cleanedSub}` : cleanedSub;
+        }
+        if (paraBuf.length >= 52 && /[.。다함음임요]$/.test(paraBuf)) {
+          const beforeCount = guidelines.length;
+          pushGuideline(paraBuf);
+          if (guidelines.length > beforeCount) found++;
+          paraBuf = '';
+        }
+      }
+      if (paraBuf.length >= 16 && found < maxItems) {
+        const beforeCount = guidelines.length;
+        pushGuideline(paraBuf);
+        if (guidelines.length > beforeCount) found++;
+      }
+    }
+  };
+
+  scanSection(
+    /^(?:(?:[ⅠⅡⅢⅣⅤⅥ\d]+(?:\.\d+)*\.?\s*|[가-하]\.\s*|\(\d+\)\s*|[▮▪•·]\s*)?(?:설계\s*기본\s*방향|기본\s*설계\s*방향|설계\s*방향|설계의?\s*주안점|계획\s*방향|설계\s*목표|설계\s*개념|디자인\s*방향|기본\s*방향|건축\s*계획\s*방향))/,
+    3
+  );
+  if (guidelines.length < 3) {
+    scanSection(
+      /^(?:(?:[ⅠⅡⅢⅣⅤⅥ\d]+(?:\.\d+)*\.?\s*|[가-하]\.\s*|\(\d+\)\s*|[▮▪•·]\s*)?(?:공모\s*(?:배경\s*및\s*)?목적|사업의?\s*(?:배경\s*및\s*)?목적|추진\s*(?:배경\s*및\s*)?목적|과업의?\s*목적|건립\s*목적))/,
+      3 - guidelines.length
+    );
+  }
+
+  let conceptStatement: string | null = null;
+  if (guidelines.length > 0) {
+    conceptStatement = guidelines[0]
+      .replace(/(?:계획할\s*것|확보할\s*것|구성할\s*것|배치할\s*것|분리할\s*것|추진하고자\s*함|대응하고자\s*한다|할\s*것)\.?$/, '')
+      .replace(/\.$/, '')
+      .trim()
+      .slice(0, 110);
+    if (conceptStatement.length < 8) {
+      conceptStatement = guidelines[0].slice(0, 110);
+    }
+  }
+
+  return { conceptStatement, guidelines: guidelines.slice(0, 4) };
+}
+
 /** Robust Korean space-program room extractor supporting bullets, colons, parentheses, and PDF/DOCX/HWPX/Excel tables. */
 function extractRequestedRooms(text: string): BriefRoomSpec[] {
   const lines = text.split('\n');
@@ -320,36 +518,56 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
   const seenNames = new Set<string>();
 
   const SKIP_LINE_RE =
-    /(?:^|\s)(?:대지\s*면적|부지\s*면적|건축\s*면적|연\s*면\s*적|계획\s*연면적|목표\s*연면적|총\s*연면적|사업명|과업명|공모명|발주기관|발주처|용도지역|필수인증|설계지침|건폐율|용적률|최고높이|예정공사비|설계비|합\s*계|소\s*계|총\s*계|전용\s*계|공용\s*계|공용\s*면적|주차\s*면적|조경\s*면적|공개\s*공지)(?:[\s:：\t(|]|$)/;
+    /(?:^|\s)(?:대지\s*면적|부지\s*면적|건축\s*면적|연\s*면\s*적|계획\s*연면적|목표\s*연면적|총\s*연면적|바닥\s*면적|전용\s*면적|공용\s*면적|건축\s*규모|사업\s*규모|시설\s*규모|건립\s*규모|계획\s*규모|공사\s*규모|사업명|과업명|공모명|발주기관|발주처|용도지역|필수인증|설계지침|건폐율|용적률|최고높이|예정공사비|공사비|설계비|용역비|감점|배점|심사|합\s*계|소\s*계|총\s*계|전용\s*계|공용\s*계|주차\s*면적|조경\s*면적|공개\s*공지|실적|자격)(?:[\s:：\t(|_]|$)/;
 
   const INVALID_ROOM_NAME_RE =
-    /^(?:합계|소계|총계|계|총면적|연면적|대지면적|건축면적|전용면적|공용면적|기타면적|비고|구분|실명|공간명|시설명|층별|면적|수량|단위|주차|법정주차|옥외주차|지하주차|지상\d+층|지하\d+층|\d+층|\d+)$/;
+    /^(?:합계|소계|총계|계|총면적|연면적|대지면적|부지면적|건축면적|바닥면적|전용면적|공용면적|기타면적|건축규모|사업규모|시설규모|건립규모|계획규모|공사규모|비고|구분|실명|공간명|시설명|층별|면적|수량|단위|비율|주차|법정주차|옥외주차|지하주차|지상\d+층|지하\d+층|\d+층|\d+|기타|공용|전용|합)$/;
 
-  const pushRoom = (rawName: string, qty: number, totalArea: number, unitIsPyeong = false) => {
-    const name = rawName
-      .replace(/^[-•*·▪▫▸▹▶▷○●□■◇◈\d.)\]]+\s*/, '')
-      .replace(/^(?:지하\s*\d+층|지상\s*\d+층|B\d+F?|F?\d+F?|\d+층)\s*[|:/\-\s]+/i, '')
+  // Strictly reject prose sentences, regulatory clauses, cost items, per-person criteria, and parcel notes
+  const PROSE_OR_CLAUSE_RE =
+    /(?:제\d+조|감점|심사|제출|배점|기준|지침|조항|공고|예정공사비|공사비|설계비|용역비|조정\s*가능|범위\s*내|범위|포함|제외|이상|이하|이내|내외|참조|별첨|서식|작성|계획하여야|하여야|한다|할\s*것|경우|따라|있어|가능|위반|초과|미달|확보|설치|배치|고려|유지|분할선|번지|지목|1인당|㎡당|원\s*\/|원$|천원|억원|백만원|부가세|실적|±\s*\d+%|연면적|대지면적|부지면적|건축면적|바닥면적|공용면적|전용면적|건축규모|사업규모|어린이공원|주차장\s*제외|세탁기|건조기|법적한도|법규|도서|도판|작품)/;
+
+  const pushRoom = (rawName: string, qty: number, totalArea: number, unitIsPyeong = false, fromTable = false) => {
+    let name = rawName
+      .replace(/^[-•*·▪▫▸▹▶▷○●□■◇◈Ÿ※\d.)\]]+\s*/, '')
+      // Strip standard or Hangul-displaced floor prefixes ("1층", "지상 2층", "지상 층2", "B1F")
+      .replace(/^(?:지하\s*\d+층|지상\s*\d+층|지하\s*층\s*\d+|지상\s*층\s*\d+|B\d+F?|F?\d+F?|\d+층)\s*[|:/\-\s]+/i, '')
       .replace(/[:：\-–—·\s]+$/, '')
       .replace(/\s+/g, ' ')
       .trim();
+
+    // Trim long explanatory parentheticals inside table room names like "다목적공간(라이브커머스등 지역친화 공간)"
+    if (name.length > 24 && /\([^)]+\)/.test(name)) {
+      const stripped = name.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      if (stripped.length >= 2) name = stripped;
+    }
 
     const compactName = name.replace(/\s+/g, '');
     if (
       !name ||
       name.length < 2 ||
-      name.length > 42 ||
+      name.length > 26 ||
       INVALID_ROOM_NAME_RE.test(compactName) ||
-      /^(?:약|총|이상|이하|이내|내외|기준|법정|최소|최대)$/.test(compactName) ||
+      PROSE_OR_CLAUSE_RE.test(name) ||
+      /^(?:약|총|이상|이하|이내|내외|기준|법정|최소|최대|및|등|또는|단|중)$/.test(compactName) ||
       /^\d[\d.,\s%-]*$/.test(name) ||
+      /^[\(※①②③④⑤⑥⑦⑧⑨⑩]/.test(name) ||
+      /[.。?!×÷=]|(?:\d{4}년|\d+월|\d+일)|(?:에서|으로|하여|위한|대한|통해|따른|있는|없는|되는)\s/.test(name) ||
+      !/[가-힣a-zA-Z]{2,}/.test(name) ||
       !Number.isFinite(totalArea)
     ) {
       return;
     }
 
-    const areaSqm = unitIsPyeong ? totalArea * PYEONG_TO_SQM : totalArea;
-    if (areaSqm < 4 || areaSqm > 50000) return;
+    // Outside formal tables, require concise architectural room naming (avoid arbitrary narrative phrases)
+    if (!fromTable && name.split(/\s+/).length > 4) {
+      return;
+    }
 
-    const safeQty = Math.max(1, Math.min(500, qty || 1));
+    const areaSqm = unitIsPyeong ? totalArea * PYEONG_TO_SQM : totalArea;
+    if (areaSqm < 4 || areaSqm > 25000) return;
+
+    const safeQty = Math.max(1, Math.min(300, qty || 1));
     const unitArea = Math.round((areaSqm / safeQty) * 10) / 10;
     if (unitArea < 3) return;
 
@@ -365,38 +583,148 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
     });
   };
 
+  const ROOM_NOUN_SUFFIX_RE =
+    /(?:실|관|장|당|홀|센터|본부|서고|주방|도서관|문고|창고|공간|라운지|카페|로비|교실|강당|사무실|회의실|강의실|민원실|상담실|휴게실|기계실|전기실|화장실|탈의실|샤워실|조리실|세탁실|식당|주차장|어린이집|키움센터|방|원|소)$/;
+
   let inSpaceTable = false;
   let tableHeaderHasPyeong = false;
   let tableIdleLines = 0;
+
+  const isTableHeaderText = (seg: string) =>
+    seg.length <= 78 &&
+    !/(?:한다|할\s*것|경우|제출|기재|하여야|공사비|설계비|금액|단위\s*:\s*원|배점|심사|등급|요율|일정|기간|서식|범위|변동|조정)/.test(
+      seg
+    ) &&
+    ((/(?:실\s*명|주요\s*시설|공\s*간\s*명|시\s*설\s*명|세\s*부\s*용\s*도|세\s*부\s*시\s*설|프\s*로\s*그\s*램|실\s*구\s*성|층\s*별)/.test(
+      seg
+    ) &&
+      /(?:면\s*적|㎡|m²|m2|규\s*모\s*\(|평(?![가-힣])|용\s*도)/.test(seg)) ||
+      /(?:스페이스\s*프로그램|Space\s*Program|층별\s*세부계획|실별\s*소요\s*면적)/i.test(seg));
+
+  const tryParseSpaceSegment = (seg: string): boolean => {
+    const s = seg.trim();
+    if (!s || SKIP_LINE_RE.test(s)) return false;
+
+    // A) Formula row: "공유주방 20명 × 3.0㎡ 62.5 8.3 -" -> capture 62.5 (NOT 3.0㎡!)
+    const mFormula = s.match(
+      /^([가-힣a-zA-Z0-9/·+\s()]{2,28}?)\s+\d+\s*명\s*[×x*]\s*[\d.]+\s*(?:㎡|m²|m2)\s+([\d,]+(?:\.\d+)?)/i
+    );
+    if (mFormula) {
+      const val = parseFloat(mFormula[2].replace(/,/g, ''));
+      pushRoom(mFormula[1], 1, val, tableHeaderHasPyeong, true);
+      return true;
+    }
+
+    // B) Multi-room parenthetical list in floor-plan table: "지상4층 310 작은도서관(100), 서고(60), 자치회관 강의실(95)"
+    const parenMatches = [...s.matchAll(/([가-힣a-zA-Z0-9/·+\s\-]{2,24}?)\s*\(\s*([\d,]+(?:\.\d+)?)\s*(?:㎡|m²|m2)?(?:\s*:[^)]*)?\)/g)];
+    if (parenMatches.length >= 2) {
+      let addedAny = false;
+      for (const pm of parenMatches) {
+        const cleanName = pm[1]
+          .replace(/^(?:지하\s*\d+층|지상\s*\d+층|\d+층)\s+\d[\d.,]*\s*/, '')
+          .replace(/^[,·\s]+/, '')
+          .trim();
+        const val = parseFloat(pm[2].replace(/,/g, ''));
+        if (cleanName && val >= 5 && val <= 15000 && !/^(?:공용면적|기타|소계|합계)$/.test(cleanName.replace(/\s+/g, ''))) {
+          pushRoom(cleanName, 1, val, tableHeaderHasPyeong, true);
+          addedAny = true;
+        }
+      }
+      if (addedAny) return true;
+    }
+
+    // C0) School/facility table row with [roomName] [qty] [unitOrTotalArea] [optional totalArea]:
+    //     e.g. "국어 (중) 8 65.5 524.0" or "과학실험실2 2 131.0"
+    const mQtyArea = s.match(
+      /^(?:(?:지하\s*\d+층|지상\s*\d+층|\d+층)\s+)?([가-힣a-zA-Z][가-힣a-zA-Z0-9\s/·,+&()\-]{1,28}?)\s+(\d{1,2})\s+([\d,]+(?:\.\d+)?)(?:\s+([\d,]+(?:\.\d+)?))?(?:\s+.*)?$/
+    );
+    if (mQtyArea) {
+      const q = parseInt(mQtyArea[2], 10);
+      const n1 = parseFloat(mQtyArea[3].replace(/,/g, ''));
+      const n2 = mQtyArea[4] ? parseFloat(mQtyArea[4].replace(/,/g, '')) : NaN;
+      if (q >= 1 && q <= 60 && n1 >= 20 && n1 <= 20000) {
+        let totalArea = n1;
+        // If third column is clearly qty * unitArea (within 15% tolerance), use third column as total area
+        if (Number.isFinite(n2) && q > 1 && n2 >= n1 * q * 0.85 && n2 <= n1 * q * 1.15) {
+          totalArea = n2;
+        } else if (q >= 4 && n1 / q < 18 && n1 >= 30 && n1 <= 200) {
+          // Clearly per-room module area (e.g. 8 classrooms x 65.5㎡ each)
+          totalArea = n1 * q;
+        }
+        if (totalArea > q * 4 && totalArea <= 25000) {
+          pushRoom(mQtyArea[1], q, totalArea, tableHeaderHasPyeong, true);
+          return true;
+        }
+      }
+    }
+
+    // C) Row with area + ratio% (with optional trailing 비고): "동장실 25 2%" or "교사실 12 2.64 테이블, 수납장"
+    const mWithRatio = s.match(
+      /^(?:(?:지하\s*\d+층|지상\s*\d+층|지하\s*층\s*\d+|지상\s*층\s*\d+|B\d+F?|\d+층|직무공간|업무공간|공용공간|직무영역|업무영역|부속영역|프로그램\s*영역)\s+)?([가-힣a-zA-Z][가-힣a-zA-Z0-9\s/·,+&()\-]{1,32}?)\s+([\d,]+(?:\.\d+)?)\s+(\d{1,2}(?:\.\d{1,2})?%?)(?:\s+.*)?$/
+    );
+    if (mWithRatio) {
+      const val = parseFloat(mWithRatio[2].replace(/,/g, ''));
+      const ratioNum = parseFloat(mWithRatio[3].replace('%', ''));
+      const hasPctOrDec = mWithRatio[3].includes('%') || mWithRatio[3].includes('.');
+      if (val >= 5 && val <= 20000 && ratioNum > 0 && ratioNum <= 100 && (hasPctOrDec || ROOM_NOUN_SUFFIX_RE.test(mWithRatio[1].trim()))) {
+        pushRoom(mWithRatio[1], 1, val, tableHeaderHasPyeong, true);
+        return true;
+      }
+    }
+
+    // D) Standard PDF table row: "[optional floor/category] roomName area [optional 비고 if room noun]"
+    const mTblRow = s.match(
+      /^(?:(?:지하\s*\d+층|지상\s*\d+층|지하\s*층\s*\d+|지상\s*층\s*\d+|B\d+F?|\d+층|직무공간|업무공간|직무영역|업무영역|부속영역)\s+)?([가-힣a-zA-Z][가-힣a-zA-Z0-9\s/·,+&()\-]{1,42}?)\s+([\d,]+(?:\.\d+)?)\s*(?:㎡|m²|m2)?(?:\s+([\s\S]{1,40}))?$/
+    );
+    if (mTblRow) {
+      const candName = mTblRow[1].trim();
+      const val = parseFloat(mTblRow[2].replace(/,/g, ''));
+      const tail = (mTblRow[3] || '').trim();
+      const tailOk =
+        !tail ||
+        /^[\d.]+%?$/.test(tail) ||
+        /^[-·]$/.test(tail) ||
+        (ROOM_NOUN_SUFFIX_RE.test(candName.replace(/-\d+$/, '')) && !/(?:한다|할\s*것|제출|기준|위반|감점|심사|원)/.test(tail));
+      if (val >= 5 && val <= 20000 && tailOk) {
+        pushRoom(candName, 1, val, tableHeaderHasPyeong, true);
+        return true;
+      }
+    }
+    return false;
+  };
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) {
       if (inSpaceTable) tableIdleLines++;
-      if (tableIdleLines > 2) inSpaceTable = false;
+      if (tableIdleLines > 6) inSpaceTable = false;
       continue;
     }
 
-    // Detect table header rows like: "구분  실명  수량  면적(㎡)  비고"
-    if (
-      /(?:실\s*명|공\s*간\s*명|시\s*설\s*명|세\s*부\s*용\s*도|프\s*로\s*그\s*램|실\s*구\s*성)/.test(line) &&
-      /(?:면\s*적|㎡|m²|m2|규\s*모|평)/.test(line)
-    ) {
+    // Stop table mode on major section headings or TOC lines
+    if (/\.{3,}|·{3,}|…{2,}|^(?:제\d+장|[ⅠⅡⅢⅣⅤ]\.)/.test(line)) {
+      inSpaceTable = false;
+      continue;
+    }
+
+    // End table on totals row (only if totals is the whole line, not in a 2-col table)
+    if (/^(?:합\s*계|총\s*계|계\s+[\d,]+|연\s*면\s*적\s*합\s*계)/.test(line.replace(/\s+/g, ' ')) && !line.includes('\t')) {
+      inSpaceTable = false;
+      continue;
+    }
+
+    // Detect real space-program table header rows (supports both full line and 2-column landscape PDF tab segments!)
+    const tabSegments = line.includes('\t') ? line.split(/\t+/).map((s) => s.trim()).filter(Boolean) : [line];
+    if (isTableHeaderText(line) || tabSegments.some((seg) => isTableHeaderText(seg))) {
       inSpaceTable = true;
       tableHeaderHasPyeong = /평(?![가-힣])/.test(line) && !/㎡|m²|m2/i.test(line);
       tableIdleLines = 0;
       continue;
     }
 
-    // End table on totals row
-    if (/^(?:합\s*계|총\s*계|연\s*면\s*적\s*합\s*계)/.test(line.replace(/\s+/g, ' '))) {
-      inSpaceTable = false;
-      continue;
-    }
+    if (SKIP_LINE_RE.test(line) && !line.includes('\t')) continue;
 
-    if (SKIP_LINE_RE.test(line)) continue;
-
-    // 1) Tab-separated or multi-column table row parsing (works for PDF/DOCX/HWPX/Excel tables!)
+    // 1) Tab-separated or multi-column table row parsing (PDF/DOCX/HWPX/Excel tables)
     if (line.includes('\t') || (inSpaceTable && /\s{2,}/.test(line))) {
       const cols = line
         .split(line.includes('\t') ? /\t+/ : /\s{2,}/)
@@ -404,7 +732,6 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
         .filter(Boolean);
 
       if (cols.length >= 2) {
-        // Find a numeric area cell (prefer explicit ㎡/평 cell; if inside space table, accept plain number)
         let areaVal: number | null = null;
         let isPyeong = tableHeaderHasPyeong;
         let areaColIdx = -1;
@@ -412,6 +739,7 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
 
         for (let ci = cols.length - 1; ci >= 1; ci--) {
           const c = cols[ci];
+          if (/%/.test(c)) continue;
           const mUnit = c.match(/^([\d,]+(?:\.\d+)?)\s*(㎡|m²|m2|제곱미터|평)$/i);
           if (mUnit) {
             areaVal = parseFloat(mUnit[1].replace(/,/g, ''));
@@ -421,7 +749,7 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
           }
           if (inSpaceTable && /^[\d,]+(?:\.\d+)?$/.test(c)) {
             const v = parseFloat(c.replace(/,/g, ''));
-            if (v >= 5 && v <= 30000) {
+            if (v >= 5 && v <= 20000) {
               areaVal = v;
               areaColIdx = ci;
               break;
@@ -430,7 +758,6 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
         }
 
         if (areaVal !== null && areaColIdx >= 1) {
-          // Check previous column for quantity (e.g. "24실", "2개소", or small integer "3")
           let nameEndIdx = areaColIdx;
           const prevCol = cols[areaColIdx - 1];
           const mQty = prevCol.match(/^(\d+)\s*(?:실|개소|개실|세대|개|EA)?$/i);
@@ -441,18 +768,17 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
               nameEndIdx = areaColIdx - 1;
             }
           }
-          // Pick the best Korean/label room name column before nameEndIdx
           const nameCandidates = cols
             .slice(0, nameEndIdx)
             .filter(
               (c) =>
-                !/^(?:지하?\s*\d+층|지상\s*\d+층|B?\d+F?|\d+층|\d+|Z\d|공용|전용|핵심|지원|관리|설비|교육|문화|행정|업무|주거)$/i.test(
+                !/^(?:지하?\s*\d+층|지상\s*\d+층|지하\s*층\s*\d+|지상\s*층\s*\d+|B?\d+F?|\d+층|\d+|Z\d|공용|전용|핵심|지원|관리|설비|교육|문화|행정|업무|주거)$/i.test(
                   c.replace(/\s+/g, '')
                 )
             );
           const roomName = nameCandidates[nameCandidates.length - 1] || cols[nameEndIdx - 1];
           if (roomName) {
-            pushRoom(roomName, qtyVal, areaVal, isPyeong);
+            pushRoom(roomName, qtyVal, areaVal, isPyeong, true);
             tableIdleLines = 0;
             continue;
           }
@@ -460,24 +786,34 @@ function extractRequestedRooms(text: string): BriefRoomSpec[] {
       }
     }
 
-    // 2) Standard single-line patterns (bullets, colons, parentheses, multi-room lines)
-    // Examples:
-    //  "- 종합자료실 750㎡"
-    //  "- 보통교실 24실 1,620㎡"
-    //  "- 전용 59㎡ 세대 50세대 2,950㎡"
-    //  "• 1층 로비 및 북카페 (260㎡)"
-    //  "종합민원실 : 340m²"
-    //  "전시실 100평"
+    // 2) Single-space PDF space-table rows (supports full line AND individual 2-column landscape PDF segments!)
+    if (inSpaceTable) {
+      let matchedSeg = false;
+      for (const seg of tabSegments) {
+        if (tryParseSpaceSegment(seg)) {
+          matchedSeg = true;
+        }
+      }
+      if (matchedSeg) {
+        tableIdleLines = 0;
+        continue;
+      }
+      tableIdleLines++;
+      if (tableIdleLines > 10) inSpaceTable = false;
+    }
+
+    // 3) Standard explicit single-line patterns outside tables (bullets, colons, parentheses)
+    if (/[×÷]|원(?:\s|$|[)/])|1인당|㎡당/.test(line)) continue;
     const cleaned = line.replace(/^[-•*·▪▫▸▶○●□■\d.)\]]+\s*/, '').trim();
     const m1 = cleaned.match(
-      /^(.+?)\s*[:：\-]?\s*(?:(\d+)\s*(?:실|개소|개실|세대|개)\s*)?\(?\s*(?:약\s*)?([\d,]+(?:\.\d+)?)\s*(㎡|m²|m2|제곱미터|평)\)?(?:\s|$|[,.(])/i
+      /^([가-힣a-zA-Z0-9\s/·,&()\-]{2,32}?)\s*[:：\-]?\s*(?:(\d+)\s*(?:실|개소|개실|세대|개)\s*)?\(?\s*(?:약\s*)?([\d,]+(?:\.\d+)?)\s*(㎡|m²|m2|제곱미터|평)\)?(?:\s|$|[,.(])/i
     );
     if (m1) {
       const rawName = m1[1].trim();
       const qty = m1[2] ? parseInt(m1[2], 10) : 1;
       const totalArea = parseFloat(m1[3].replace(/,/g, ''));
       const isPyeong = m1[4] === '평';
-      pushRoom(rawName, qty, totalArea, isPyeong);
+      pushRoom(rawName, qty, totalArea, isPyeong, false);
       tableIdleLines = 0;
     }
   }
@@ -492,28 +828,75 @@ export function parseBriefText(
   currentSite: SiteParams,
   fallbackModelCode = 'F2'
 ): BriefAnalysis {
-  const text = (rawText || '').replace(/\r\n?/g, '\n').trim();
+  // Normalize \u0000 null bytes (common in Hangul->PDF exports) and line endings
+  const text = (rawText || '')
+    .replace(/\u0000+/g, ' ')
+    .replace(/\r\n?/g, '\n')
+    .trim();
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
 
-  // 1. Project title (사업명 / 과업명 / 공모명 / 시설명)
+  // 1. Project title (사업명 / 과업명 / 공모명 / 시설명) with strict noise filtering
+  const isValidTitle = (t: string | null): t is string => {
+    if (!t) return false;
+    const clean = t.trim();
+    if (clean.length < 4) return false;
+    if (!/[가-힣a-zA-Z]{3,}/.test(clean)) return false;
+    if (/^[\d.\-_\s()]+$/.test(clean)) return false;
+    if (/\.{3,}|·{3,}|…{2,}|-{4,}/.test(clean)) return false;
+    if (/^(?:목차|개요|일반사항|과업내용서|과업지시서|설계공모지침서|설계공모\s*지침서|공모지침서|지침서|공고문|설계용역\s*과업내용서)$/.test(clean.replace(/\s+/g, ''))) {
+      return false;
+    }
+    return true;
+  };
+
+  const cleanTitle = (raw: string): string => {
+    let t = collapseRepeatedPhrase(
+      raw
+        .replace(/^[\[\(「『【<\-–—\s]+|[\]\)」』】>\-–—\s]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    );
+    // Collapse Hangul cover kerning like "김제 시 청소 년 복합 문 화공 간 조성 사 업" when single syllables are spaced
+    if (/(?:[가-힣]\s){4,}[가-힣]/.test(t)) {
+      t = t.replace(/([가-힣])\s(?=[가-힣](?:\s|$))/g, '$1');
+    }
+    return t.replace(/[「」『』【】]/g, '').replace(/^[\[\(]+|[\]\)]+$/g, '').trim().slice(0, 56);
+  };
+
   let extractedTitle: string | null = null;
-  const titleLabeled = text.match(
-    /(?:사\s*업\s*명|과\s*업\s*명|공\s*모\s*명|공\s*사\s*명|프\s*로\s*젝\s*트\s*명|시\s*설\s*명)\s*(?:[:：\t|]\s*|\s+)([^\n]{2,90})/
-  ) || text.match(/(?:건\s*명)\s*[:：\t|]\s*([^\n]{2,90})/);
-  if (titleLabeled) {
-    extractedTitle = trimInlineField(titleLabeled[1], 56) || null;
-  } else {
-    const titleCandidate = lines
-      .slice(0, 8)
+  const titleLabeledRe =
+    /(?:사\s*업\s*명|과\s*업\s*(?:의\s*)?명\s*칭?|공\s*모\s*(?:의\s*)?명\s*칭?|공\s*사\s*명|프\s*로\s*젝\s*트\s*명|시\s*설\s*명)\s*(?:[:：\t|]\s*|\s+)([^\n]{3,90})/g;
+  for (const m of text.matchAll(titleLabeledRe)) {
+    const candidate = cleanTitle(trimInlineField(m[1], 60));
+    if (isValidTitle(candidate)) {
+      extractedTitle = candidate;
+      break;
+    }
+  }
+  if (!extractedTitle) {
+    const coverCandidate = lines
+      .slice(0, 24)
+      .map((l) => cleanTitle(l.split('\t')[0]))
       .find(
         (l) =>
-          l.length >= 4 &&
-          l.length <= 64 &&
-          /(?:신축|건립|증축|리모델링|설계공모|기본계획|건축계획)/.test(l) &&
-          !/(?:대지|연면적|용도지역|지침서\s*목차|제\d+장)/.test(l)
+          isValidTitle(l) &&
+          l.length <= 60 &&
+          /(?:신축|건립|증축|리모델링|설계공모|기본계획|건축계획|조성사업|복합화|청사|도서관|센터|복지관|체육관|학교|주택|역사|플랫폼)/.test(l) &&
+          !/(?:대지면적|연면적|용도지역|지침서\s*목차|제\d+장|과업의\s*개요|과업의\s*목적|과업의\s*범위)/.test(l)
       );
-    if (titleCandidate) {
-      extractedTitle = titleCandidate.replace(/^[\[\(「『【]+|[\]\)」』】]+$/g, '').trim().slice(0, 56);
+    if (coverCandidate) {
+      extractedTitle = coverCandidate;
+    }
+  }
+  if (!extractedTitle && sourceName) {
+    const fromFile = cleanTitle(
+      sourceName
+        .replace(/\.[^.]+$/, '')
+        .replace(/^\d{2,3}_[A-Za-z가-힣]+_(?:\d+_)?/, '')
+        .replace(/_/g, ' ')
+    );
+    if (isValidTitle(fromFile)) {
+      extractedTitle = fromFile;
     }
   }
 
@@ -523,7 +906,10 @@ export function parseBriefText(
     /(?:발\s*주\s*기\s*관|발\s*주\s*처|수\s*요\s*기\s*관|시\s*행\s*기\s*관|시\s*행\s*청|주\s*관\s*기\s*관|건\s*축\s*주|클\s*라\s*이\s*언\s*트)\s*(?:[:：\t|]\s*|\s+)([^\n]{2,60})/
   );
   if (clientMatch) {
-    extractedClient = trimInlineField(clientMatch[1], 44) || null;
+    const candidate = trimInlineField(clientMatch[1], 44);
+    if (candidate.length >= 2 && /[가-힣a-zA-Z]{2,}/.test(candidate)) {
+      extractedClient = candidate;
+    }
   }
 
   // 3. Location / 지번 / 대지위치
@@ -539,15 +925,19 @@ export function parseBriefText(
   const inferredModel = models.find((m) => m.code === modelInference.code) || models[0];
   const tpl = findTemplateForModel(inferredModel.code, inferredModel.majorCode);
 
-  // 5. Areas (대지면적, 연면적) — supports ㎡, m², m2, 평(auto-convert)
+  // 5. Areas (대지면적, 연면적) — supports ㎡, m², m2, bare Hangul-PDF m, 평(auto-convert)
   const siteAreaHit = extractAreaByLabels(
     text,
-    '대\\s*지\\s*면\\s*적|부\\s*지\\s*면\\s*적|사\\s*업\\s*부\\s*지\\s*면\\s*적|계\\s*획\\s*부\\s*지|토\\s*지\\s*면\\s*적'
+    '대\\s*지\\s*면\\s*적|부\\s*지\\s*면\\s*적|사\\s*업\\s*부\\s*지(?:\\s*면\\s*적)?|계\\s*획\\s*부\\s*지|토\\s*지\\s*면\\s*적',
+    { minArea: 30 }
   );
-  const grossAreaHit = extractAreaByLabels(
-    text,
-    '(?:목\\s*표\\s*|계\\s*획\\s*|예\\s*정\\s*|건\\s*축\\s*|총\\s*)?연\\s*면\\s*적'
-  );
+  const grossAreaHit =
+    extractAreaByLabels(
+      text,
+      '(?:목\\s*표\\s*|계\\s*획\\s*|예\\s*정\\s*|건\\s*축\\s*|총\\s*)?연\\s*면\\s*적',
+      { minArea: 30, skipQualification: true }
+    ) ||
+    extractAreaByLabels(text, '건\\s*축\\s*규\\s*모|시\\s*설\\s*규\\s*모', { minArea: 50, skipQualification: true });
   const targetSiteArea = siteAreaHit ? siteAreaHit.value : null;
   const targetGrossArea = grossAreaHit ? grossAreaHit.value : null;
 
@@ -563,12 +953,12 @@ export function parseBriefText(
     return { value: v, evidence: m[0].replace(/\s+/g, ' ').trim() };
   };
   const bcrHit = parsePct(
-    /(?:법정\s*|계획\s*|최대\s*)?건\s*폐\s*율\s*[:：\t|]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*%/,
+    /(?:법정\s*|계획\s*|최대\s*)?건\s*폐\s*율\s*[:：\t|=]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*%/,
     5,
     95
   );
   const farHit = parsePct(
-    /(?:법정\s*|계획\s*|최대\s*)?용\s*적\s*률\s*[:：\t|]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*%/,
+    /(?:법정\s*|계획\s*|최대\s*)?용\s*적\s*률\s*[:：\t|=]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*%/,
     20,
     1500
   );
@@ -578,30 +968,51 @@ export function parseBriefText(
   // 8. Floors (지상/지하), Floor Height (층고), Max Height (최고높이)
   let targetFloors: number | null = null;
   let targetBasementFloors: number | null = null;
-  const aboveMatch =
-    text.match(/지\s*상\s*(\d+)\s*(?:개)?\s*층/) ||
-    text.match(/(?:B\d+\s*[/·]\s*)(\d+)\s*F(?![a-zA-Z])/i) ||
-    text.match(/규\s*모\s*[:：\t|]?\s*(?:지하\s*\d+층\s*[,/·]?\s*)?(\d+)\s*층/);
-  if (aboveMatch) {
-    const v = parseInt(aboveMatch[1], 10);
-    if (v >= 1 && v <= 80) targetFloors = v;
+  // Handle Hangul displaced "지하 층 / 지상 층 1 / 7" or "지하2/지상4"
+  const displacedFloors = text.match(/지\s*하\s*층\s*[/·,\s]+지\s*상\s*층\s*(\d+)\s*[/·,]\s*(\d+)/);
+  const slashFloors = text.match(/지\s*하\s*(\d+)\s*층?\s*[/·,]\s*지\s*상\s*(\d+)\s*층?/);
+  if (displacedFloors) {
+    const b = parseInt(displacedFloors[1], 10);
+    const a = parseInt(displacedFloors[2], 10);
+    if (b >= 1 && b <= 15) targetBasementFloors = b;
+    if (a >= 1 && a <= 80) targetFloors = a;
+  } else if (slashFloors) {
+    const b = parseInt(slashFloors[1], 10);
+    const a = parseInt(slashFloors[2], 10);
+    if (b >= 1 && b <= 15) targetBasementFloors = b;
+    if (a >= 1 && a <= 80) targetFloors = a;
   }
-  const baseMatch =
-    text.match(/지\s*하\s*(\d+)\s*(?:개)?\s*층/) ||
-    text.match(/\bB(\d+)\s*[/·]\s*\d+F/i);
-  if (baseMatch) {
-    const v = parseInt(baseMatch[1], 10);
-    if (v >= 1 && v <= 15) targetBasementFloors = v;
+
+  if (targetFloors === null) {
+    const aboveMatch =
+      text.match(/지\s*상\s*(\d+)\s*(?:개)?\s*층/) ||
+      text.match(/지\s*상\s*(\d+)\s*(?=[,/·)\s])/) ||
+      text.match(/(?:B\d+\s*[/·]\s*)(\d+)\s*F(?![a-zA-Z])/i) ||
+      text.match(/(?:최\s*고\s*)?층\s*수\s*(?:[:：\t|=]|를|는)?\s*(?:지하\s*\d+층\s*[,/·]?\s*)?(\d+)\s*층/) ||
+      text.match(/규\s*모\s*[:：\t|=]?\s*(?:지하\s*\d+층\s*[,/·]?\s*)?(\d+)\s*층/);
+    if (aboveMatch) {
+      const v = parseInt(aboveMatch[1], 10);
+      if (v >= 1 && v <= 80) targetFloors = v;
+    }
+  }
+  if (targetBasementFloors === null) {
+    const baseMatch =
+      text.match(/지\s*하\s*(\d+)\s*(?:개)?\s*층/) ||
+      text.match(/\bB(\d+)\s*[/·]\s*\d+F/i);
+    if (baseMatch) {
+      const v = parseInt(baseMatch[1], 10);
+      if (v >= 1 && v <= 15) targetBasementFloors = v;
+    }
   }
 
   let targetFloorHeight: number | null = null;
-  const fhMatch = text.match(/(?:기\s*준\s*층\s*고|층\s*고|천\s*장\s*고)\s*[:：\t|]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*m/i);
+  const fhMatch = text.match(/(?:기\s*준\s*층\s*고|층\s*고|천\s*장\s*고)\s*[:：\t|=]?\s*(?:약\s*)?(?:\d+(?:\.\d+)?\s*[~～-]\s*)?(\d+(?:\.\d+)?)\s*m/i);
   if (fhMatch) {
     const v = parseFloat(fhMatch[1]);
     if (v >= 2.4 && v <= 10.0) targetFloorHeight = v;
   }
   let maxHeightMeters: number | null = null;
-  const mhMatch = text.match(/(?:최고\s*높이|높이\s*제한|건물\s*높이)\s*[:：\t|]?\s*(?:약\s*)?(\d+(?:\.\d+)?)\s*m/i);
+  const mhMatch = text.match(/(?:최고\s*높이|높이\s*제한|건물\s*높이)\s*[:：\t|=]?\s*(?:약\s*)?(\d+(?:\.\d+)?)\s*m/i);
   if (mhMatch) {
     const v = parseFloat(mhMatch[1]);
     if (v >= 4 && v <= 300) maxHeightMeters = v;
@@ -609,7 +1020,7 @@ export function parseBriefText(
 
   // 9. Parking count (주차대수)
   let targetParkingCount: number | null = null;
-  const parkMatch = text.match(/주\s*차\s*(?:대\s*수|계\s*획|규\s*모|면\s*수)?\s*[:：\t|]?\s*(?:법정\s*|약\s*|총\s*)?(\d+)\s*(?:대|면)/);
+  const parkMatch = text.match(/주\s*차\s*(?:대\s*수|계\s*획|규\s*모|면\s*수)?\s*[:：\t|=]?\s*(?:법정\s*|약\s*|총\s*)?(\d+)\s*(?:대|면)/);
   if (parkMatch) {
     const v = parseInt(parkMatch[1], 10);
     if (v >= 1 && v <= 5000) targetParkingCount = v;
@@ -637,26 +1048,10 @@ export function parseBriefText(
   // 11. Space Program rooms (multi-format: bullets, colons, parentheses, PDF/DOCX/HWPX/Excel tables)
   const requestedRooms = extractRequestedRooms(text);
 
-  // 12. Explicit Design Guidelines & Core Concept Statement
-  const explicitGuidelines: string[] = [];
-  for (const line of lines) {
-    const m = line.match(
-      /^(?:설계\s*지침|핵심\s*지침|요구\s*지침|설계\s*방향|기본\s*방향|계획\s*방향|설계\s*목표|디자인\s*방향|컨셉|지침|주요\s*요구사항)\s*[:：]\s*(.+)/
-    );
-    if (m && m[1].trim().length >= 4) {
-      explicitGuidelines.push(m[1].trim());
-    }
-  }
-  let extractedConceptStatement: string | null = null;
-  if (explicitGuidelines.length > 0) {
-    extractedConceptStatement = explicitGuidelines[0]
-      .replace(/(?:계획할\s*것|확보할\s*것|구성할\s*것|배치할\s*것|분리할\s*것|할\s*것)\.?$/, '')
-      .replace(/\.$/, '')
-      .trim()
-      .slice(0, 110);
-  }
-
-  const keyGuidelines: string[] = [...explicitGuidelines];
+  // 12. Explicit Design Guidelines & Core Concept Statement (inline + multi-line Korean section scanner)
+  const conceptResult = extractConceptAndGuidelines(lines);
+  const extractedConceptStatement = conceptResult.conceptStatement;
+  const keyGuidelines: string[] = [...conceptResult.guidelines];
   if (tpl) {
     for (const g of tpl.keyGuidelines) {
       if (!keyGuidelines.includes(g)) keyGuidelines.push(g);
@@ -919,11 +1314,12 @@ export function applyBriefAnalysisToProject(
   // 2. Adaptive space program (Priority 1: brief rooms -> Priority 2: 각론 site-adapted)
   const synth = synthesizeAdaptiveProgram(analysis, nextModel, nextSite, nextModel.grossingFactor);
 
-  // 3. Massing floorHeight update if explicitly specified in brief
+  // 3. Massing floorHeight & podiumFloors alignment
   const prevMassing = prev.massing || defaultMassing;
   const nextMassing: MassingSettings = {
     ...prevMassing,
     floorHeight: analysis.targetFloorHeight || prevMassing.floorHeight,
+    podiumFloors: Math.max(1, Math.min(prevMassing.podiumFloors, nextSite.floorsAbove)),
   };
 
   // 4. Concept worksheet update (conceptStatement + brief design principles)
@@ -1007,6 +1403,8 @@ export interface AdaptiveProgramResult {
 /**
  * Core Adaptive Space Program Synthesizer:
  * - Priority 1: If the user's requirements/brief specify rooms, use them directly ([요구서 우선]).
+ *   If only 1–2 partial rooms were extracted whose area is < 25% of targetGrossArea, keep them at the top
+ *   as [요구서 우선] and complement the remaining area with site-adapted 각론 rooms so the building scale stays realistic.
  * - Priority 2: If no rooms are specified in the brief, load from 건축계획 각론 (51 models)
  *   and automatically scale/adapt to fit the site's allowable scale (대지면적 × 용적률 · 건폐율 · 층수)
  *   while protecting statutory legal per-person minimums ([각론·계획지 자동보정]).
@@ -1023,7 +1421,7 @@ export function synthesizeAdaptiveProgram(
 
   // PRIORITY 1: Explicit requested rooms in client/competition brief
   if (brief && brief.requestedRooms.length > 0) {
-    const rooms: RoomItem[] = brief.requestedRooms.map((r, i) => {
+    const briefRooms: RoomItem[] = brief.requestedRooms.map((r, i) => {
       const legalRule = matchLegalOccupancyRule(r.name);
       return {
         id: `brief_${i}_${Date.now().toString(36).slice(-3)}`,
@@ -1039,13 +1437,65 @@ export function synthesizeAdaptiveProgram(
       };
     });
 
-    const netSum = rooms.reduce((s, r) => s + r.qty * r.unitArea, 0);
+    const netSum = briefRooms.reduce((s, r) => s + r.qty * r.unitArea, 0);
     const estGross = Math.round(netSum * grossingFactor);
+
+    // Partial-table guard: if only 1–2 rooms were mentioned and cover < 25% of targetGrossArea,
+    // preserve them at top ([요구서 우선]) and fill remaining area with scaled 각론 rooms
+    const targetRefGross = brief.targetGrossArea || 0;
+    const isPartialSnippet =
+      briefRooms.length <= 2 && targetRefGross >= 300 && estGross < targetRefGross * 0.25;
+
+    if (!isPartialSnippet) {
+      return {
+        rooms: briefRooms,
+        sourceMode: 'brief_priority',
+        scaleFactor: 1,
+        summaryNote: `[요구서 우선] '${brief.sourceName}' 명시 ${briefRooms.length}개 실 우선 반영 · 추정 연면적 ${estGross.toLocaleString()}㎡ (대지 허용 최대 ${Math.round(siteEnvelopeGross).toLocaleString()}㎡)`,
+      };
+    }
+
+    const remainGross = Math.max(120, Math.min(targetRefGross, siteEnvelopeGross * 1.05) - estGross);
+    const remainNet = remainGross / Math.max(1.1, grossingFactor);
+    const existingNames = new Set(briefRooms.map((r) => r.name.replace(/\s+/g, '').toLowerCase()));
+    const extraModelRooms = model.rooms.filter(
+      (r) => !existingNames.has(r.name.replace(/\s+/g, '').toLowerCase())
+    );
+    const baseExtraNet = extraModelRooms.reduce((s, r) => s + r.qty * r.unitArea, 0) || 1000;
+    const fillScale = Math.max(0.25, Math.min(4.0, remainNet / baseExtraNet));
+
+    const complementedRooms: RoomItem[] = [
+      ...briefRooms,
+      ...extraModelRooms.map((r, i) => {
+        const zone = (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].includes(r.zone) ? r.zone : 'Z1') as ZoneCode;
+        const legalRule = matchLegalOccupancyRule(r.name);
+        let scaledArea = Math.max(6, Math.round(r.unitArea * fillScale));
+        if (legalRule) {
+          const minTotal = Math.ceil(legalRule.sqmPerPerson * legalRule.defaultPersons);
+          if (scaledArea < minTotal) scaledArea = minTotal;
+        }
+        return {
+          id: `${model.code}_cmp_${i}`,
+          zone,
+          zoneLabel: r.zoneLabel,
+          name: r.name,
+          qty: r.qty,
+          unitArea: scaledArea,
+          calcMode: 'fixed' as const,
+          legalMinSqmPerPerson: legalRule?.sqmPerPerson,
+          lawRef: legalRule?.lawRef,
+          note: `[각론 보완 ×${fillScale.toFixed(2)}]`,
+        };
+      }),
+    ];
+    const totalCompGross = Math.round(
+      complementedRooms.reduce((s, r) => s + r.qty * r.unitArea, 0) * grossingFactor
+    );
     return {
-      rooms,
+      rooms: complementedRooms,
       sourceMode: 'brief_priority',
-      scaleFactor: 1,
-      summaryNote: `[요구서 우선] '${brief.sourceName}' 명시 ${rooms.length}개 실 우선 반영 · 추정 연면적 ${estGross.toLocaleString()}㎡ (대지 허용 최대 ${Math.round(siteEnvelopeGross).toLocaleString()}㎡)`,
+      scaleFactor: fillScale,
+      summaryNote: `[요구서 우선 + 각론 보완] 명시 ${briefRooms.length}개 실 유지 + 잔여 연면적 각론(${model.code}) 자동 보완 · 총 추정 연면적 ${totalCompGross.toLocaleString()}㎡`,
     };
   }
 

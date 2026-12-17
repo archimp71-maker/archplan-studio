@@ -1,6 +1,6 @@
 {
   "name": "archplan-studio",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "author": "ArchPlan Studio",
   "description": "맞춤형 건축계획 · 웹 레퍼런스/누적 무드보드 · 내장 AI · SketchUp/CAD/Revit · Android (ArchPlan Studio)",
   "main": "electron/main.cjs",
